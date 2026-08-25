@@ -49,6 +49,67 @@ class FinanceRepository {
     await _financeRef(familyId).doc(itemId).delete();
   }
 
+  /// Kredi kartı harcamasını taksitlere bölerek toplu kaydeder.
+  ///
+  /// [taksitSayisi] 1 ise peşin demektir, tek kayıt bir sonraki aya atılır.
+  /// [taksitSayisi] > 1 ise her taksit için ayrı bir kayıt oluşturulur.
+  Future<void> addCreditCardExpenseWithInstallments(
+    String familyId,
+    FinanceItemModel item,
+    int taksitSayisi,
+  ) async {
+    final batch = _firestoreService.batch();
+    final now = DateTime.now();
+    final taksitTutari = item.amount / taksitSayisi;
+
+    // 1. taksitin doküman referansını önce oluştur (parentExpenseId için)
+    final firstDocRef = _financeRef(familyId).doc();
+    final parentId = firstDocRef.id;
+
+    for (int i = 0; i < taksitSayisi; i++) {
+      // Her taksit bir sonraki aydan itibaren hesaplanır
+      final aitAy = DateTime(now.year, now.month + i + 1, 1);
+      final docRef = i == 0 ? firstDocRef : _financeRef(familyId).doc();
+
+      final taksitKaydi = item.copyWith(
+        amount: double.parse(taksitTutari.toStringAsFixed(2)),
+        taksitSayisi: taksitSayisi,
+        taksitNo: i + 1,
+        parentExpenseId: i == 0 ? null : parentId,
+        aitOlduguAy: aitAy,
+        dueDate: aitAy,
+      );
+      batch.set(docRef, taksitKaydi.toMap());
+    }
+
+    await batch.commit();
+  }
+
+  /// Taksitli bir harcamanın tüm taksitlerini siler.
+  ///
+  /// [parentExpenseId] değeri null ise bu kayıt 1. taksittir;
+  /// o zaman kendi ID'si ile bağlı tüm kayitları bulup siler.
+  Future<void> deleteInstallmentGroup(
+    String familyId,
+    String itemId,
+    String? parentExpenseId,
+  ) async {
+    final rootId = parentExpenseId ?? itemId;
+
+    // Kendi oluşturduğumuz referansı da sil
+    final batch = _firestoreService.batch();
+    batch.delete(_financeRef(familyId).doc(rootId));
+
+    // parentExpenseId == rootId olan tüm taksitleri bul
+    final snapshot = await _financeRef(familyId)
+        .where('parentExpenseId', isEqualTo: rootId)
+        .get();
+    for (final doc in snapshot.docs) {
+      batch.delete(doc.reference);
+    }
+    await batch.commit();
+  }
+
   // --- ACCOUNTS ---
 
   Stream<List<AccountModel>> watchAccounts(String familyId) {

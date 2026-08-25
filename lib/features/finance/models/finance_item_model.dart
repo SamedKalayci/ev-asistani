@@ -2,6 +2,35 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../../l10n/app_localizations.dart';
 
+/// Ödeme yöntemi: Nakit/Banka Kartı veya Kredi Kartı.
+enum OdemeYontemi {
+  nakit,
+  krediKarti;
+
+  static OdemeYontemi fromString(String? value) {
+    if (value == null) return OdemeYontemi.nakit;
+    switch (value.toLowerCase()) {
+      case 'kredi_karti':
+      case 'kredikarti':
+      case 'kredi kartı':
+      case 'kredi karti':
+        return OdemeYontemi.krediKarti;
+      case 'nakit':
+      default:
+        return OdemeYontemi.nakit;
+    }
+  }
+
+  String get storageValue {
+    switch (this) {
+      case OdemeYontemi.nakit:
+        return 'nakit';
+      case OdemeYontemi.krediKarti:
+        return 'kredi_karti';
+    }
+  }
+}
+
 /// Finans işlem türü: Gelir (income) veya Gider (expense).
 enum FinanceType {
   income,
@@ -210,6 +239,22 @@ class FinanceItemModel {
   final DateTime? createdAt;
   final String? customCategoryName;
 
+  // ── Kredi Kartı & Taksit Alanları ─────────────────────────────────────────
+  /// Ödeme yöntemi: nakit veya kredi kartı (varsayılan: nakit).
+  final OdemeYontemi odemeYontemi;
+
+  /// Toplam taksit sayısı (1 = peşin, 3 = 3 taksit vb.)
+  final int taksitSayisi;
+
+  /// Bu kaydın kaçıncı taksit olduğu (1'den başlar).
+  final int taksitNo;
+
+  /// Taksitli harcamada 1. taksitin ID'si. Sonraki taksitler bu ID ile bağlıdır.
+  final String? parentExpenseId;
+
+  /// Bu payın hangi ay bütçesine ait olduğu (kredi kartı harcamalarında kullanılır).
+  final DateTime? aitOlduguAy;
+
   const FinanceItemModel({
     required this.id,
     required this.familyId,
@@ -225,7 +270,18 @@ class FinanceItemModel {
     required this.createdBy,
     this.createdAt,
     this.customCategoryName,
+    this.odemeYontemi = OdemeYontemi.nakit,
+    this.taksitSayisi = 1,
+    this.taksitNo = 1,
+    this.parentExpenseId,
+    this.aitOlduguAy,
   });
+
+  /// Bu kayıt bir kredi kartı harcaması mı?
+  bool get isKrediKarti => odemeYontemi == OdemeYontemi.krediKarti;
+
+  /// Bu kayıt taksitli bir harcama mı?
+  bool get isTaksitli => taksitSayisi > 1;
 
   /// Kalan gün sayısı metni (örn: "3 Gün Kaldı", "Bugün", "Günü Geçti").
   String get remainingDaysText {
@@ -287,6 +343,12 @@ class FinanceItemModel {
       createdBy: (map['createdBy'] as String?) ?? '',
       createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
       customCategoryName: map['customCategoryName'] as String?,
+      // Kredi Kartı & Taksit Alanları (eski kayıtlar için güvenli varsayılanlar)
+      odemeYontemi: OdemeYontemi.fromString(map['odemeYontemi'] as String?),
+      taksitSayisi: (map['taksitSayisi'] as int?) ?? 1,
+      taksitNo: (map['taksitNo'] as int?) ?? 1,
+      parentExpenseId: map['parentExpenseId'] as String?,
+      aitOlduguAy: (map['aitOlduguAy'] as Timestamp?)?.toDate(),
     );
   }
 
@@ -307,6 +369,12 @@ class FinanceItemModel {
           ? Timestamp.fromDate(createdAt!)
           : FieldValue.serverTimestamp(),
       if (customCategoryName != null) 'customCategoryName': customCategoryName,
+      // Kredi Kartı & Taksit Alanları
+      'odemeYontemi': odemeYontemi.storageValue,
+      'taksitSayisi': taksitSayisi,
+      'taksitNo': taksitNo,
+      if (parentExpenseId != null) 'parentExpenseId': parentExpenseId,
+      if (aitOlduguAy != null) 'aitOlduguAy': Timestamp.fromDate(aitOlduguAy!),
     };
   }
 
@@ -325,6 +393,11 @@ class FinanceItemModel {
     String? createdBy,
     DateTime? createdAt,
     String? customCategoryName,
+    OdemeYontemi? odemeYontemi,
+    int? taksitSayisi,
+    int? taksitNo,
+    Object? parentExpenseId = _sentinel,
+    Object? aitOlduguAy = _sentinel,
   }) {
     return FinanceItemModel(
       id: id ?? this.id,
@@ -341,6 +414,11 @@ class FinanceItemModel {
       createdBy: createdBy ?? this.createdBy,
       createdAt: createdAt ?? this.createdAt,
       customCategoryName: customCategoryName ?? this.customCategoryName,
+      odemeYontemi: odemeYontemi ?? this.odemeYontemi,
+      taksitSayisi: taksitSayisi ?? this.taksitSayisi,
+      taksitNo: taksitNo ?? this.taksitNo,
+      parentExpenseId: parentExpenseId == _sentinel ? this.parentExpenseId : parentExpenseId as String?,
+      aitOlduguAy: aitOlduguAy == _sentinel ? this.aitOlduguAy : aitOlduguAy as DateTime?,
     );
   }
 }

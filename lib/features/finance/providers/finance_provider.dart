@@ -54,7 +54,8 @@ final monthlyIncomeProvider = Provider<double>((ref) {
       .fold(0.0, (sum, s) => sum + s.amount);
 });
 
-/// Seçili Ayın Toplam Gideri (Ödeme Takvimi Giderleri + Ev Cüzdanı Harcamaları)
+/// Seçili Ayın Toplam Gideri (Ödeme Takvimi Giderleri + Nakit Ev Cüzdanı Harcamaları)
+/// NOT: Kredi kartı harcamaları bu hesaba dahil DEĞİLDİR.
 final monthlyExpenseProvider = Provider<double>((ref) {
   final selectedMonth = ref.watch(selectedMonthProvider);
   final schedules = ref.watch(paymentSchedulesProvider).valueOrNull ?? [];
@@ -63,14 +64,19 @@ final monthlyExpenseProvider = Provider<double>((ref) {
       .fold(0.0, (sum, s) => sum + s.amount);
 
   final walletItems = ref.watch(financeItemsProvider).valueOrNull ?? [];
+  // Sadece nakit harcamalar bütçeyi etkiler
   final walletExpenses = walletItems
-      .where((i) => i.isWalletExpense && i.type == FinanceType.expense && (i.dueDate == null || (i.dueDate!.year == selectedMonth.year && i.dueDate!.month == selectedMonth.month)))
+      .where((i) =>
+          i.isWalletExpense &&
+          i.type == FinanceType.expense &&
+          i.odemeYontemi == OdemeYontemi.nakit &&
+          (i.dueDate == null || (i.dueDate!.year == selectedMonth.year && i.dueDate!.month == selectedMonth.month)))
       .fold(0.0, (sum, i) => sum + i.amount);
 
   return scheduleExpenses + walletExpenses;
 });
 
-/// Seçili Ayın Toplam Bireysel Harcaması (Ev Cüzdanı Harcamaları)
+/// Seçili Ayın Toplam Bireysel Harcaması (Sadece nakit Ev Cüzdanı Harcamaları)
 final monthlyPersonalExpenseProvider = Provider<double>((ref) {
   final selectedMonth = ref.watch(selectedMonthProvider);
   final walletItems = ref.watch(financeItemsProvider).valueOrNull ?? [];
@@ -78,10 +84,41 @@ final monthlyPersonalExpenseProvider = Provider<double>((ref) {
       .where((i) =>
           i.isWalletExpense &&
           i.type == FinanceType.expense &&
+          i.odemeYontemi == OdemeYontemi.nakit &&
           (i.dueDate == null ||
               (i.dueDate!.year == selectedMonth.year &&
                   i.dueDate!.month == selectedMonth.month)))
       .fold(0.0, (sum, i) => sum + i.amount);
+});
+
+/// Seçili Ayda kredi kartıyla harcanan toplam tutar (bilgilendirme amaçlı, bütçeye dahil edilmez).
+final monthlyCreditCardSpendingProvider = Provider<double>((ref) {
+  final selectedMonth = ref.watch(selectedMonthProvider);
+  final walletItems = ref.watch(financeItemsProvider).valueOrNull ?? [];
+  return walletItems
+      .where((i) =>
+          i.isWalletExpense &&
+          i.type == FinanceType.expense &&
+          i.odemeYontemi == OdemeYontemi.krediKarti &&
+          i.aitOlduguAy != null &&
+          i.aitOlduguAy!.year == selectedMonth.year &&
+          i.aitOlduguAy!.month == selectedMonth.month)
+      .fold(0.0, (sum, i) => sum + i.amount);
+});
+
+/// Seçili Aya ait otomatik taksit kayıtlarını döner (Genel Bakış'ta gösterilir).
+final monthlyInstallmentItemsProvider = Provider<List<FinanceItemModel>>((ref) {
+  final selectedMonth = ref.watch(selectedMonthProvider);
+  final walletItems = ref.watch(financeItemsProvider).valueOrNull ?? [];
+  return walletItems
+      .where((i) =>
+          i.isWalletExpense &&
+          i.type == FinanceType.expense &&
+          i.odemeYontemi == OdemeYontemi.krediKarti &&
+          i.aitOlduguAy != null &&
+          i.aitOlduguAy!.year == selectedMonth.year &&
+          i.aitOlduguAy!.month == selectedMonth.month)
+      .toList();
 });
 
 /// Aylık Serbest Bütçe (Kalan Bütçe) provider: (Aylık Gelir - Aylık Gider)

@@ -80,16 +80,26 @@ class AuthRepository {
       final credential = await _authService.signInWithGoogle();
       final user = credential?.user;
       if (user != null) {
-        final data = <String, dynamic>{
-          'uid': user.uid,
-          'email': user.email ?? '',
-          'displayName': user.displayName ?? '',
-          'name': user.displayName ?? '',
-          'photoUrl': user.photoURL,
-          'createdAt': FieldValue.serverTimestamp(),
-          'role': UserRole.member.name,
-        };
-        await _firestoreService.setUser(user.uid, data, merge: true);
+        final userDoc = await _firestoreService.getUser(user.uid);
+        
+        if (!userDoc.exists) {
+          final data = <String, dynamic>{
+            'uid': user.uid,
+            'email': user.email ?? '',
+            'displayName': user.displayName ?? '',
+            'name': user.displayName ?? '',
+            'photoUrl': user.photoURL,
+            'createdAt': FieldValue.serverTimestamp(),
+            'role': UserRole.member.name,
+          };
+          await _firestoreService.setUser(user.uid, data, merge: true);
+        } else {
+          final data = <String, dynamic>{
+            if (user.email != null) 'email': user.email,
+            'updatedAt': FieldValue.serverTimestamp(),
+          };
+          await _firestoreService.setUser(user.uid, data, merge: true);
+        }
       }
       return credential;
     } catch (e) {
@@ -104,18 +114,28 @@ class AuthRepository {
       final credential = await _authService.signInWithApple();
       final user = credential?.user;
       if (user != null) {
-        final data = <String, dynamic>{
-          'uid': user.uid,
-          if (user.email != null) 'email': user.email,
-          if (user.displayName != null && user.displayName!.isNotEmpty) ...{
-            'displayName': user.displayName,
-            'name': user.displayName,
-          },
-          if (user.photoURL != null) 'photoUrl': user.photoURL,
-          'createdAt': FieldValue.serverTimestamp(),
-          'role': UserRole.member.name,
-        };
-        await _firestoreService.setUser(user.uid, data, merge: true);
+        final userDoc = await _firestoreService.getUser(user.uid);
+        
+        if (!userDoc.exists) {
+          final data = <String, dynamic>{
+            'uid': user.uid,
+            if (user.email != null) 'email': user.email,
+            if (user.displayName != null && user.displayName!.isNotEmpty) ...{
+              'displayName': user.displayName,
+              'name': user.displayName,
+            },
+            if (user.photoURL != null) 'photoUrl': user.photoURL,
+            'createdAt': FieldValue.serverTimestamp(),
+            'role': UserRole.member.name,
+          };
+          await _firestoreService.setUser(user.uid, data, merge: true);
+        } else {
+          final data = <String, dynamic>{
+            if (user.email != null) 'email': user.email,
+            'updatedAt': FieldValue.serverTimestamp(),
+          };
+          await _firestoreService.setUser(user.uid, data, merge: true);
+        }
       }
       return credential;
     } catch (e) {
@@ -137,14 +157,18 @@ class AuthRepository {
       final credential = await _authService.linkWithGoogle();
       final user = credential?.user;
       if (user != null) {
+        final userDoc = await _firestoreService.getUser(user.uid);
+        final currentData = userDoc.data() ?? {};
+        final hasName = currentData.containsKey('name') && currentData['name'].toString().trim().isNotEmpty;
+
         final updates = <String, dynamic>{
           'uid': user.uid,
           if (user.email != null) 'email': user.email,
-          if (user.displayName != null && user.displayName!.isNotEmpty) ...{
+          if (!hasName && user.displayName != null && user.displayName!.isNotEmpty) ...{
             'displayName': user.displayName,
             'name': user.displayName,
           },
-          if (user.photoURL != null) 'photoUrl': user.photoURL,
+          if (user.photoURL != null && !currentData.containsKey('photoUrl')) 'photoUrl': user.photoURL,
           'updatedAt': FieldValue.serverTimestamp(),
         };
         await _firestoreService.setUser(user.uid, updates, merge: true);
@@ -161,14 +185,18 @@ class AuthRepository {
       final credential = await _authService.linkWithApple();
       final user = credential?.user;
       if (user != null) {
+        final userDoc = await _firestoreService.getUser(user.uid);
+        final currentData = userDoc.data() ?? {};
+        final hasName = currentData.containsKey('name') && currentData['name'].toString().trim().isNotEmpty;
+
         final updates = <String, dynamic>{
           'uid': user.uid,
           if (user.email != null) 'email': user.email,
-          if (user.displayName != null && user.displayName!.isNotEmpty) ...{
+          if (!hasName && user.displayName != null && user.displayName!.isNotEmpty) ...{
             'displayName': user.displayName,
             'name': user.displayName,
           },
-          if (user.photoURL != null) 'photoUrl': user.photoURL,
+          if (user.photoURL != null && !currentData.containsKey('photoUrl')) 'photoUrl': user.photoURL,
           'updatedAt': FieldValue.serverTimestamp(),
         };
         await _firestoreService.setUser(user.uid, updates, merge: true);

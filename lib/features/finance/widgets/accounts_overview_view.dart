@@ -9,10 +9,14 @@ import '../../../l10n/app_localizations.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../core/providers/currency_provider.dart';
 import '../models/account_model.dart';
+import '../models/finance_item_model.dart';
 import '../models/payment_schedule_model.dart';
 import '../providers/finance_provider.dart';
 import 'account_form_bottom_sheet.dart';
 import 'payment_schedule_bottom_sheet.dart';
+
+// Kredi kartı taksit renk sabiti (wallet_view ile tutarlı)
+const _kTaksitColor = Color(0xFF607D8B);
 
 class AccountsOverviewView extends ConsumerWidget {
   const AccountsOverviewView({super.key});
@@ -40,6 +44,7 @@ class AccountsOverviewView extends ConsumerWidget {
     final accountsAsync = ref.watch(accountsProvider);
     final schedulesAsync = ref.watch(paymentSchedulesProvider);
     final currencySymbol = ref.watch(currencySymbolProvider);
+    final installmentItems = ref.watch(monthlyInstallmentItemsProvider);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -65,6 +70,13 @@ class AccountsOverviewView extends ConsumerWidget {
 
           // 3. Ödeme Takvimi
           _buildPaymentSchedules(context, ref, schedulesAsync.valueOrNull ?? [], currencySymbol),
+          const SizedBox(height: AppSpacing.xxl),
+
+          // 4. Otomatik Taksit Ödemeleri (kredi kartı harcamalarından)
+          if (installmentItems.isNotEmpty)
+            _buildInstallmentSection(context, installmentItems, currencySymbol),
+          if (installmentItems.isNotEmpty) const SizedBox(height: AppSpacing.xxl),
+
           const SizedBox(height: 100), // Alt boşluk
         ],
       ),
@@ -221,7 +233,7 @@ class AccountsOverviewView extends ConsumerWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: list.length,
-            separatorBuilder: (_, __) => Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.3)),
+            separatorBuilder: (_, i) => Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.3)),
             itemBuilder: (context, index) {
               final acc = list[index];
               return ListTile(
@@ -532,5 +544,125 @@ class AccountsOverviewView extends ConsumerWidget {
     } else if (choice == 'future') {
       await repo.deleteRecurringPaymentSchedules(familyId, s.recurringGroupId!, s.date);
     }
+  }
+
+  Widget _buildInstallmentSection(
+    BuildContext context,
+    List<FinanceItemModel> items,
+    String currencySymbol,
+  ) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Material(
+      color: colorScheme.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.borderXl,
+        side: BorderSide(color: _kTaksitColor.withValues(alpha: 0.35)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.credit_card_rounded, color: _kTaksitColor, size: 20),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  'Otomatik Taksit Ödemeleri',
+                  style: AppTypography.titleLarge.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Hızlı Gider\'den girilen kredi kartı harcamaları',
+              style: AppTypography.bodySmall.copyWith(color: colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: items.length,
+              separatorBuilder: (_, i) => Divider(
+                height: 1,
+                color: colorScheme.outlineVariant.withValues(alpha: 0.2),
+              ),
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: _kTaksitColor.withValues(alpha: 0.12),
+                          borderRadius: AppRadius.borderSm,
+                        ),
+                        child: const Icon(Icons.credit_card_rounded, size: 14, color: _kTaksitColor),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.title.isNotEmpty
+                                  ? item.title
+                                  : (item.customCategoryName ?? item.category.label),
+                              style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              item.isTaksitli
+                                  ? '${item.taksitNo}. taksit / ${item.taksitSayisi} taksit'
+                                  : 'Peşin • Kredi Kartı',
+                              style: AppTypography.labelSmall.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Taksit rozeti
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: _kTaksitColor.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: _kTaksitColor.withValues(alpha: 0.4)),
+                        ),
+                        child: Text(
+                          item.isTaksitli ? '${item.taksitNo}/${item.taksitSayisi}' : 'KK',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: _kTaksitColor,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Text(
+                        '-${_formatCurrency(item.amount, currencySymbol)}',
+                        style: AppTypography.titleSmall.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: _kTaksitColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
