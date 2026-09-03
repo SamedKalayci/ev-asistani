@@ -362,6 +362,11 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
       }
 
       if (_isEditMode) {
+        final oldInvoiceUrl = widget.editItem?.invoiceUrl;
+        if (oldInvoiceUrl != null && oldInvoiceUrl.isNotEmpty && oldInvoiceUrl != invoiceUrl) {
+          await storageService.deleteFileByUrl(oldInvoiceUrl);
+        }
+
         final updated = widget.editItem!.copyWith(
           name: _nameCtrl.text.trim(),
           brand: _brandCtrl.text.trim(),

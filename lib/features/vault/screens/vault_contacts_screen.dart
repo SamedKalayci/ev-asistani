@@ -343,14 +343,43 @@ class VaultContactsScreen extends ConsumerWidget {
             IconButton(
               icon: const Icon(Icons.delete_outline_rounded,
                   color: AppColors.error, size: 20),
-              tooltip: 'Sil',
-              onPressed: () => ref
-                  .read(vaultRepositoryProvider)
-                  .deleteVaultItem(item.familyId, item.id),
+              tooltip: l10n.delete,
+              onPressed: () => _confirmDelete(context, ref, item),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    VaultItemModel item,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.deleteItem),
+        content: Text('"${item.title}" ${l10n.deleteConfirmDesc}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await ref
+          .read(vaultRepositoryProvider)
+          .deleteVaultItem(item.familyId, item.id, fileUrl: item.fileUrl);
+    }
   }
 }

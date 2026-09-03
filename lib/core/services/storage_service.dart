@@ -245,4 +245,21 @@ class StorageService {
       throw Exception('Beklenmeyen hata: $e');
     }
   }
+
+  /// Verilen indirme bağlantısına (`downloadURL`) sahip dosyayı Firebase Storage'dan siler.
+  /// Dosya bulunamazsa veya URL geçersizse sessizce hata loglanır ve uygulama akışı kesilmez.
+  Future<void> deleteFileByUrl(String? fileUrl) async {
+    if (fileUrl == null || fileUrl.trim().isEmpty) return;
+    try {
+      final ref = _storage.refFromURL(fileUrl);
+      await ref.delete();
+    } on FirebaseException catch (e) {
+      // Dosya zaten yoksa (object-not-found) sorun değil
+      if (e.code != 'object-not-found') {
+        debugPrint('StorageService.deleteFileByUrl error: ${e.message}');
+      }
+    } catch (e) {
+      debugPrint('StorageService.deleteFileByUrl unexpected error: $e');
+    }
+  }
 }

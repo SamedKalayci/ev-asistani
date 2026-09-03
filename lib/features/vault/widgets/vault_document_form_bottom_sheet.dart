@@ -309,6 +309,12 @@ class _VaultDocumentFormBottomSheetState
       }
 
       if (_isEditing) {
+        if (_pickedFilePath != null || _pickedFileBytes != null) {
+          final oldUrl = widget.item?.fileUrl;
+          if (oldUrl != null && oldUrl.isNotEmpty && oldUrl != fileUrl) {
+            await storageService.deleteFileByUrl(oldUrl);
+          }
+        }
         final updateData = <String, dynamic>{
           'title': _titleController.text.trim(),
           'description': _descController.text.trim(),

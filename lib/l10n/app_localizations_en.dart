@@ -1344,4 +1344,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkAccountBtn => 'Link Account';
+
+  @override
+  String get onboardingSkip => 'Skip';
+
+  @override
+  String get onboardingNext => 'Next';
+
+  @override
+  String get onboardingStart => 'Get Started';
+
+  @override
+  String get onboardingTitle1 => 'Your Digital Home Assistant';
+
+  @override
+  String get onboardingDesc1 =>
+      'Easily manage your home organization, daily needs, and family members under one secure roof.';
+
+  @override
+  String get onboardingTitle2 => 'Warranties & Documents Safe';
+
+  @override
+  String get onboardingDesc2 =>
+      'Store your warranties, receipts, and important documents in your digital vault; never miss expiration dates.';
+
+  @override
+  String get onboardingTitle3 => 'Smart Budget & Zero Waste';
+
+  @override
+  String get onboardingDesc3 =>
+      'Track income and expenses in real-time, monitor food expiration dates, and prevent household waste.';
+
+  @override
+  String get onboardingTitle4 => 'Shared Shopping & Needs List';
+
+  @override
+  String get onboardingDesc4 =>
+      'Organize all household needs in a shared list with your family; never forget items and stay synced in real-time.';
 }

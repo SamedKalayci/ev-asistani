@@ -482,5 +482,16 @@
   "signOutAnonymousTitle": "Se déconnecter du compte invité",
   "signOutAnonymousDesc": "Toutes vos données et votre accès familial seront perdus. Êtes-vous sûr de vouloir vous déconnecter sans lier votre compte ?",
   "signOutConfirmDesc": "Êtes-vous sûr de vouloir vous déconnecter de votre compte ?",
-  "linkAccountBtn": "Lier le compte"
+  "linkAccountBtn": "Lier le compte",
+  "onboardingSkip": "Passer",
+  "onboardingNext": "Suivant",
+  "onboardingStart": "Commencer",
+  "onboardingTitle1": "Votre Assistant Maison Digital",
+  "onboardingDesc1": "Gérez facilement l'organisation de votre maison, vos besoins quotidiens et votre famille sous un même toit sécurisé.",
+  "onboardingTitle2": "Garanties & Documents en Sécurité",
+  "onboardingDesc2": "Conservez vos garanties, factures et documents importants dans votre coffre digital; ne manquez jamais une expiration.",
+  "onboardingTitle3": "Budget Malin & Anti-Gaspillage",
+  "onboardingDesc3": "Suivez revenus et dépenses en temps réel et surveillez les dates de péremption pour éviter le gaspillage.",
+  "onboardingTitle4": "Liste de Courses Partagée",
+  "onboardingDesc4": "Rassemblez tous les besoins de la maison dans une liste partagée avec votre famille et restez synchronisés en direct."
 }

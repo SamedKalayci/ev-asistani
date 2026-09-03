@@ -17,6 +17,8 @@ import '../features/recipes/screens/recipes_screen.dart';
 import '../features/shopping/screens/shopping_screen.dart';
 import '../features/vault/screens/vault_maintenance_screen.dart';
 import '../features/warranty/screens/warranty_form_screen.dart';
+import '../features/onboarding/providers/onboarding_provider.dart';
+import '../features/onboarding/screens/onboarding_screen.dart';
 import '../features/splash/screens/splash_screen.dart';
 import '../shared/widgets/app_scaffold.dart';
 
@@ -32,6 +34,9 @@ class RiverpodRouterNotifier extends ChangeNotifier {
       notifyListeners();
     });
     _ref.listen<bool>(splashFinishedProvider, (_, _) {
+      notifyListeners();
+    });
+    _ref.listen<AsyncValue<bool>>(onboardingProvider, (_, _) {
       notifyListeners();
     });
   }
@@ -53,9 +58,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final authState = ref.read(authStateProvider);
       final isSplashFinished = ref.read(splashFinishedProvider);
+      final onboardingState = ref.read(onboardingProvider);
 
-      // Splash süresi dolmadıysa veya Auth State henüz yükleniyorsa Splash'te kal
-      if (!isSplashFinished || authState.isLoading) {
+      // Splash süresi dolmadıysa veya Auth State / Onboarding State henüz yükleniyorsa Splash'te kal
+      if (!isSplashFinished || authState.isLoading || onboardingState.isLoading) {
         if (state.matchedLocation != AppRoutes.splash) {
           return AppRoutes.splash;
         }
@@ -64,6 +70,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       final user = authState.valueOrNull;
       final isLoggedIn = user != null;
+      final hasSeenOnboarding = onboardingState.valueOrNull ?? false;
+      final isOnboardingRoute = state.matchedLocation == AppRoutes.onboarding;
+
+      // Kullanıcı onboarding'i görmediyse ve oturum açmamışsa -> /tanitim
+      if (!hasSeenOnboarding && !isLoggedIn) {
+        if (!isOnboardingRoute) {
+          return AppRoutes.onboarding;
+        }
+        return null;
+      }
+
+      // Kullanıcı zaten onboarding'i gördüyse veya oturum açtıysa, tanıtım rotasında kalmasın
+      if (isOnboardingRoute) {
+        return isLoggedIn ? AppRoutes.home : AppRoutes.login;
+      }
+
       final isEmailVerificationRoute =
           state.matchedLocation == AppRoutes.emailVerification;
       final isAuthRoute = state.matchedLocation == AppRoutes.login ||
@@ -92,6 +114,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.splash,
         builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
       ),
       GoRoute(
         path: AppRoutes.login,
@@ -234,6 +260,7 @@ class AppRoutes {
   AppRoutes._();
 
   static const String splash = '/splash';
+  static const String onboarding = '/tanitim';
   static const String login = '/giris';
   static const String register = '/kayit';
   static const String emailVerification = '/email-dogrulama';

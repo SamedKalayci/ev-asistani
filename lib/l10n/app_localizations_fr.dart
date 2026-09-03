@@ -1354,4 +1354,41 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get linkAccountBtn => 'Lier le compte';
+
+  @override
+  String get onboardingSkip => 'Passer';
+
+  @override
+  String get onboardingNext => 'Suivant';
+
+  @override
+  String get onboardingStart => 'Commencer';
+
+  @override
+  String get onboardingTitle1 => 'Votre Assistant Maison Digital';
+
+  @override
+  String get onboardingDesc1 =>
+      'Gérez facilement l\'organisation de votre maison, vos besoins quotidiens et votre famille sous un même toit sécurisé.';
+
+  @override
+  String get onboardingTitle2 => 'Garanties & Documents en Sécurité';
+
+  @override
+  String get onboardingDesc2 =>
+      'Conservez vos garanties, factures et documents importants dans votre coffre digital; ne manquez jamais une expiration.';
+
+  @override
+  String get onboardingTitle3 => 'Budget Malin & Anti-Gaspillage';
+
+  @override
+  String get onboardingDesc3 =>
+      'Suivez revenus et dépenses en temps réel et surveillez les dates de péremption pour éviter le gaspillage.';
+
+  @override
+  String get onboardingTitle4 => 'Liste de Courses Partagée';
+
+  @override
+  String get onboardingDesc4 =>
+      'Rassemblez tous les besoins de la maison dans une liste partagée avec votre famille et restez synchronisés en direct.';
 }

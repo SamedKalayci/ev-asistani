@@ -482,5 +482,16 @@
   "signOutAnonymousTitle": "Vom Gastkonto abmelden",
   "signOutAnonymousDesc": "Alle Ihre Daten und der Familienzugriff gehen verloren. Möchten Sie sich wirklich abmelden, ohne Ihr Konto zu verknüpfen?",
   "signOutConfirmDesc": "Möchten Sie sich wirklich von Ihrem Konto abmelden?",
-  "linkAccountBtn": "Konto verknüpfen"
+  "linkAccountBtn": "Konto verknüpfen",
+  "onboardingSkip": "Überspringen",
+  "onboardingNext": "Weiter",
+  "onboardingStart": "Loslegen",
+  "onboardingTitle1": "Ihr digitaler Haushaltsassistent",
+  "onboardingDesc1": "Verwalten Sie Ihre Haushaltsorganisation, tägliche Bedürfnisse und Familienmitglieder unter einem sicheren Dach.",
+  "onboardingTitle2": "Garantien & Dokumente sicher",
+  "onboardingDesc2": "Speichern Sie Garantien, Quittungen und wichtige Dokumente in Ihrem Tresor; verpassen Sie nie ein Ablaufdatum.",
+  "onboardingTitle3": "Budget schonen, Verschwendung stoppen",
+  "onboardingDesc3": "Verfolgen Sie Einnahmen und Ausgaben in Echtzeit und behalten Sie Verfallsdaten stets im Blick.",
+  "onboardingTitle4": "Geteilte Einkaufs- & Bedarfsliste",
+  "onboardingDesc4": "Sammeln Sie alle Haushaltsbedarfe in einer gemeinsamen Liste mit Ihrer Familie; vergessen Sie nichts mehr und bleiben Sie synchronisiert."
 }

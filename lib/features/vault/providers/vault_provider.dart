@@ -6,7 +6,8 @@ import '../repository/vault_repository.dart';
 /// [VaultRepository] sağlayıcısı.
 final vaultRepositoryProvider = Provider<VaultRepository>((ref) {
   final firestoreService = ref.watch(firestoreServiceProvider);
-  return VaultRepository(firestoreService);
+  final storageService = ref.watch(storageServiceProvider);
+  return VaultRepository(firestoreService, storageService);
 });
 
 /// Aktif ailenin Dijital Ev Kasası (Vault) dökümanlarını sunan StreamProvider.

@@ -482,5 +482,16 @@
   "signOutAnonymousTitle": "Cerrar sesión de cuenta de invitado",
   "signOutAnonymousDesc": "Todos sus datos y el acceso familiar se perderán. ¿Está seguro de que desea cerrar sesión sin vincular su cuenta?",
   "signOutConfirmDesc": "¿Está seguro de que desea cerrar sesión de su cuenta?",
-  "linkAccountBtn": "Vincular cuenta"
+  "linkAccountBtn": "Vincular cuenta",
+  "onboardingSkip": "Saltar",
+  "onboardingNext": "Siguiente",
+  "onboardingStart": "Empezar",
+  "onboardingTitle1": "Tu Asistente Digital del Hogar",
+  "onboardingDesc1": "Gestiona fácilmente la organización de tu hogar, necesidades diarias y familia bajo un mismo techo seguro.",
+  "onboardingTitle2": "Garantías y Documentos Seguros",
+  "onboardingDesc2": "Guarda garantías, facturas y documentos importantes en tu bóveda digital; nunca te pierdas una fecha de vencimiento.",
+  "onboardingTitle3": "Controla tu Presupuesto y Reduce Desperdicios",
+  "onboardingDesc3": "Controla ingresos y gastos en tiempo real y supervisa las fechas de caducidad para evitar el desperdicio.",
+  "onboardingTitle4": "Lista de Compras Compartida",
+  "onboardingDesc4": "Organiza todas las necesidades del hogar en una lista compartida con tu familia; sincronizada en tiempo real."
 }

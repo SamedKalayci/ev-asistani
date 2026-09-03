@@ -112,7 +112,7 @@ class _ExpirationScreenState extends ConsumerState<ExpirationScreen> {
     );
 
     if (confirmed == true && mounted) {
-      await ref.read(expirationNotifierProvider.notifier).deleteItem(item.id);
+      await ref.read(expirationNotifierProvider.notifier).deleteItem(item.id, imageUrl: item.imageUrl);
     }
   }
 
@@ -410,7 +410,7 @@ class _ExpirationScreenState extends ConsumerState<ExpirationScreen> {
                   ref.read(shoppingNotifierProvider.notifier).addItem(
                     name: item.title,
                   );
-                  ref.read(expirationNotifierProvider.notifier).deleteItem(item.id);
+                  ref.read(expirationNotifierProvider.notifier).deleteItem(item.id, imageUrl: item.imageUrl);
                   
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(

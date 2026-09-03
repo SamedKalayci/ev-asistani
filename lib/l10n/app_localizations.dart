@@ -2629,6 +2629,72 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Hesabı Bağla'**
   String get linkAccountBtn;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geç'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In tr, this message translates to:
+  /// **'İleri'**
+  String get onboardingNext;
+
+  /// No description provided for @onboardingStart.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hemen Başla'**
+  String get onboardingStart;
+
+  /// No description provided for @onboardingTitle1.
+  ///
+  /// In tr, this message translates to:
+  /// **'Evinizin Dijital Asistanı'**
+  String get onboardingTitle1;
+
+  /// No description provided for @onboardingDesc1.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tüm ev organizasyonunuzu, ihtiyaçlarınızı ve aile bireylerinizi tek bir güvenli çatı altında kolayca yönetin.'**
+  String get onboardingDesc1;
+
+  /// No description provided for @onboardingTitle2.
+  ///
+  /// In tr, this message translates to:
+  /// **'Garantiler & Evraklar Güvende'**
+  String get onboardingTitle2;
+
+  /// No description provided for @onboardingDesc2.
+  ///
+  /// In tr, this message translates to:
+  /// **'Cihaz garantilerinizi, faturalarınızı ve önemli evraklarınızı dijital kasanızda saklayın; garanti bitişlerini kaçırmayın.'**
+  String get onboardingDesc2;
+
+  /// No description provided for @onboardingTitle3.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bütçeni Koru, İsrafı Önle'**
+  String get onboardingTitle3;
+
+  /// No description provided for @onboardingDesc3.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gelir ve giderlerinizi anlık takip edin, gıdalarınızın son kullanma tarihlerini izleyerek israfın önüne geçin.'**
+  String get onboardingDesc3;
+
+  /// No description provided for @onboardingTitle4.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ortak Alışveriş & İhtiyaç Listesi'**
+  String get onboardingTitle4;
+
+  /// No description provided for @onboardingDesc4.
+  ///
+  /// In tr, this message translates to:
+  /// **'Evinizin tüm ihtiyaçlarını ailenizle ortak listede toplayın; markette hiçbir şeyi unutmayın ve anlık senkronize olun.'**
+  String get onboardingDesc4;
 }
 
 class _AppLocalizationsDelegate

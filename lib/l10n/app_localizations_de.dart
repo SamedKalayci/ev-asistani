@@ -1343,4 +1343,41 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get linkAccountBtn => 'Konto verknüpfen';
+
+  @override
+  String get onboardingSkip => 'Überspringen';
+
+  @override
+  String get onboardingNext => 'Weiter';
+
+  @override
+  String get onboardingStart => 'Loslegen';
+
+  @override
+  String get onboardingTitle1 => 'Ihr digitaler Haushaltsassistent';
+
+  @override
+  String get onboardingDesc1 =>
+      'Verwalten Sie Ihre Haushaltsorganisation, tägliche Bedürfnisse und Familienmitglieder unter einem sicheren Dach.';
+
+  @override
+  String get onboardingTitle2 => 'Garantien & Dokumente sicher';
+
+  @override
+  String get onboardingDesc2 =>
+      'Speichern Sie Garantien, Quittungen und wichtige Dokumente in Ihrem Tresor; verpassen Sie nie ein Ablaufdatum.';
+
+  @override
+  String get onboardingTitle3 => 'Budget schonen, Verschwendung stoppen';
+
+  @override
+  String get onboardingDesc3 =>
+      'Verfolgen Sie Einnahmen und Ausgaben in Echtzeit und behalten Sie Verfallsdaten stets im Blick.';
+
+  @override
+  String get onboardingTitle4 => 'Geteilte Einkaufs- & Bedarfsliste';
+
+  @override
+  String get onboardingDesc4 =>
+      'Sammeln Sie alle Haushaltsbedarfe in einer gemeinsamen Liste mit Ihrer Familie; vergessen Sie nichts mehr und bleiben Sie synchronisiert.';
 }

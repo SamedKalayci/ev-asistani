@@ -107,7 +107,7 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> {
     if (confirmed == true && mounted) {
       await ref
           .read(warrantyNotifierProvider.notifier)
-          .deleteItem(item.id);
+          .deleteItem(item.id, invoiceUrl: item.invoiceUrl);
     }
   }
 

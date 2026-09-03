@@ -482,5 +482,16 @@
   "signOutAnonymousTitle": "Qonaq Hesabından Çıxış Et",
   "signOutAnonymousDesc": "Bütün məlumatlarınız və ailə girişiniz itiriləcək. Hesabınızı bağlamadan çıxış etmək istədiyinizdən əminsiniz?",
   "signOutConfirmDesc": "Hesabınızdan çıxış etmək istədiyinizdən əminsiniz?",
-  "linkAccountBtn": "Hesabı Bağla"
+  "linkAccountBtn": "Hesabı Bağla",
+  "onboardingSkip": "Keç",
+  "onboardingNext": "İrəli",
+  "onboardingStart": "Başla",
+  "onboardingTitle1": "Evinizin Rəqəmsal Köməkçisi",
+  "onboardingDesc1": "Bütün ev təşkilatınızı, ehtiyaclarınızı və ailə üzvlərinizi vahid və təhlükəsiz yerdə asanlıqla idarə edin.",
+  "onboardingTitle2": "Zəmanətlər və Sənədlər Təhlükəsizdə",
+  "onboardingDesc2": "Zəmanətlərinizi, qəbzlərinizi və vacib sənədlərinizi rəqəmsal kasanızda saxlayın; müddətləri qaçırmayın.",
+  "onboardingTitle3": "Büdcəyə Nəzarət və İsrafın Qarşısı",
+  "onboardingDesc3": "Gəlir və xərclərinizi anlıq izləyin, ərzaqların son istifadə tarixlərinə nəzarət edərək israfın qarşısını alın.",
+  "onboardingTitle4": "Ortaq Alış-veriş və Ehtiyac Siyahısı",
+  "onboardingDesc4": "Evinizin bütün ehtiyaclarını ailənizlə ortaq siyahıda toplayın; anlıq sinxronlaşaraq heç nəyi unutmayın."
 }

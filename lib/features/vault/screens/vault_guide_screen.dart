@@ -86,6 +86,7 @@ class VaultGuideScreen extends ConsumerWidget {
     ColorScheme colorScheme,
     VaultItemModel item,
   ) {
+    final l10n = AppLocalizations.of(context)!;
     final valueText = item.wifiPassword ?? '';
     final hasValueText = valueText.isNotEmpty;
 
@@ -167,9 +168,8 @@ class VaultGuideScreen extends ConsumerWidget {
                 IconButton(
                   icon: const Icon(Icons.delete_outline_rounded,
                       color: AppColors.error),
-                  onPressed: () => ref
-                      .read(vaultRepositoryProvider)
-                      .deleteVaultItem(item.familyId, item.id),
+                  tooltip: l10n.delete,
+                  onPressed: () => _confirmDelete(context, ref, item),
                 ),
               ],
             ),
@@ -237,5 +237,36 @@ class VaultGuideScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    VaultItemModel item,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.deleteItem),
+        content: Text('"${item.title}" ${l10n.deleteConfirmDesc}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await ref
+          .read(vaultRepositoryProvider)
+          .deleteVaultItem(item.familyId, item.id, fileUrl: item.fileUrl);
+    }
   }
 }

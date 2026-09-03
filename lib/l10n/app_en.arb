@@ -482,5 +482,16 @@
   "signOutAnonymousTitle": "Sign Out from Guest Account",
   "signOutAnonymousDesc": "All your data and family access will be lost. Are you sure you want to sign out without linking your account?",
   "signOutConfirmDesc": "Are you sure you want to sign out from your account?",
-  "linkAccountBtn": "Link Account"
+  "linkAccountBtn": "Link Account",
+  "onboardingSkip": "Skip",
+  "onboardingNext": "Next",
+  "onboardingStart": "Get Started",
+  "onboardingTitle1": "Your Digital Home Assistant",
+  "onboardingDesc1": "Easily manage your home organization, daily needs, and family members under one secure roof.",
+  "onboardingTitle2": "Warranties & Documents Safe",
+  "onboardingDesc2": "Store your warranties, receipts, and important documents in your digital vault; never miss expiration dates.",
+  "onboardingTitle3": "Smart Budget & Zero Waste",
+  "onboardingDesc3": "Track income and expenses in real-time, monitor food expiration dates, and prevent household waste.",
+  "onboardingTitle4": "Shared Shopping & Needs List",
+  "onboardingDesc4": "Organize all household needs in a shared list with your family; never forget items and stay synced in real-time."
 }

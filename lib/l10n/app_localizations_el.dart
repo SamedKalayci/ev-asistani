@@ -1354,4 +1354,41 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get linkAccountBtn => 'Σύνδεση λογαριασμού';
+
+  @override
+  String get onboardingSkip => 'Παράλειψη';
+
+  @override
+  String get onboardingNext => 'Επόμενο';
+
+  @override
+  String get onboardingStart => 'Ξεκινήστε';
+
+  @override
+  String get onboardingTitle1 => 'Ο Ψηφιακός Βοηθός του Σπιτιού σας';
+
+  @override
+  String get onboardingDesc1 =>
+      'Διαχειριστείτε εύκολα την οργάνωση του σπιτιού, τις ανάγκες και την οικογένειά σας κάτω από μια ασφαλή στέγη.';
+
+  @override
+  String get onboardingTitle2 => 'Εγγυήσεις & Έγγραφα Ασφαλή';
+
+  @override
+  String get onboardingDesc2 =>
+      'Αποθηκεύστε εγγυήσεις, αποδείξεις και σημαντικά έγγραφα στο ψηφιακό σας θησαυροφυλάκιο.';
+
+  @override
+  String get onboardingTitle3 => 'Έξυπνος Προϋπολογισμός & Μείωση Σπατάλης';
+
+  @override
+  String get onboardingDesc3 =>
+      'Παρακολουθήστε έσοδα και έξοδα σε πραγματικό χρόνο και ελέγξτε τις ημερομηνίες λήξης τροφίμων.';
+
+  @override
+  String get onboardingTitle4 => 'Κοινή Λίστα Αγορών & Αναγκών';
+
+  @override
+  String get onboardingDesc4 =>
+      'Οργανώστε όλες τις ανάγκες του σπιτιού σε μια κοινή λίστα με την οικογένειά σας σε πραγματικό χρόνο.';
 }

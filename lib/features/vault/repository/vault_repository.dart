@@ -1,12 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/services/firestore_service.dart';
+import '../../../core/services/storage_service.dart';
 import '../models/vault_item_model.dart';
 
 /// Dijital Ev Kasası (Vault) döküman işlemlerinden sorumlu repository.
 class VaultRepository {
   final FirestoreService _firestoreService;
+  final StorageService? _storageService;
 
-  VaultRepository(this._firestoreService);
+  VaultRepository(this._firestoreService, [this._storageService]);
 
   CollectionReference<Map<String, dynamic>> _vaultRef(String familyId) =>
       _firestoreService.familiesRef.doc(familyId).collection('vaultItems');
@@ -42,8 +44,11 @@ class VaultRepository {
     await _vaultRef(familyId).doc(itemId).update({'isCompleted': !currentStatus});
   }
 
-  /// Kasadaki bir dökümanı siler.
-  Future<void> deleteVaultItem(String familyId, String itemId) async {
+  /// Kasadaki bir dökümanı siler ve varsa Storage'daki dosyasını da temizler.
+  Future<void> deleteVaultItem(String familyId, String itemId, {String? fileUrl}) async {
     await _vaultRef(familyId).doc(itemId).delete();
+    if (fileUrl != null && fileUrl.isNotEmpty) {
+      await _storageService?.deleteFileByUrl(fileUrl);
+    }
   }
 }

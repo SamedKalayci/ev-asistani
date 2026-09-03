@@ -138,11 +138,14 @@ class ExpirationNotifier extends AsyncNotifier<void> {
   // ── Sil ───────────────────────────────────────────────────────────────────
 
   /// Ürünü Firestore'dan siler ve zamanlanmış bildirimlerini iptal eder.
-  Future<void> deleteItem(String itemId) async {
+  Future<void> deleteItem(String itemId, {String? imageUrl}) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await _repo.deleteItem(_familyId, itemId);
       await _notificationService.cancelExpirationNotifications(itemId);
+      if (imageUrl != null && imageUrl.isNotEmpty) {
+        await ref.read(storageServiceProvider).deleteFileByUrl(imageUrl);
+      }
     });
   }
 
@@ -158,6 +161,9 @@ class ExpirationNotifier extends AsyncNotifier<void> {
       for (final item in expiredItems) {
         await _repo.deleteItem(_familyId, item.id);
         await _notificationService.cancelExpirationNotifications(item.id);
+        if (item.imageUrl != null && item.imageUrl!.isNotEmpty) {
+          await ref.read(storageServiceProvider).deleteFileByUrl(item.imageUrl);
+        }
       }
     });
   }

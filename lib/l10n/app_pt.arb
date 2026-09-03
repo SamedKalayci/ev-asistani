@@ -482,5 +482,16 @@
   "signOutAnonymousTitle": "Sair da conta de convidado",
   "signOutAnonymousDesc": "Todos os seus dados e o acesso familiar serão perdidos. Tem certeza de que deseja sair sem vincular sua conta?",
   "signOutConfirmDesc": "Tem certeza de que deseja sair da sua conta?",
-  "linkAccountBtn": "Vincular conta"
+  "linkAccountBtn": "Vincular conta",
+  "onboardingSkip": "Pular",
+  "onboardingNext": "Avançar",
+  "onboardingStart": "Começar",
+  "onboardingTitle1": "Seu Assistente Doméstico Digital",
+  "onboardingDesc1": "Gerencie facilmente a organização da sua casa, necessidades diárias e família sob um mesmo teto seguro.",
+  "onboardingTitle2": "Garantias e Documentos Seguros",
+  "onboardingDesc2": "Guarde suas garantias, notas fiscais e documentos importantes no seu cofre digital; nunca perca os prazos.",
+  "onboardingTitle3": "Orçamento Inteligente & Menos Desperdício",
+  "onboardingDesc3": "Acompanhe receitas e despesas em tempo real e monitore as datas de validade para evitar desperdícios.",
+  "onboardingTitle4": "Lista de Compras Compartilhada",
+  "onboardingDesc4": "Organize todas as necessidades da casa em uma lista compartilhada com sua família em tempo real."
 }

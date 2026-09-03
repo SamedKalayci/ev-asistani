@@ -1356,4 +1356,42 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get linkAccountBtn => 'Vincular cuenta';
+
+  @override
+  String get onboardingSkip => 'Saltar';
+
+  @override
+  String get onboardingNext => 'Siguiente';
+
+  @override
+  String get onboardingStart => 'Empezar';
+
+  @override
+  String get onboardingTitle1 => 'Tu Asistente Digital del Hogar';
+
+  @override
+  String get onboardingDesc1 =>
+      'Gestiona fácilmente la organización de tu hogar, necesidades diarias y familia bajo un mismo techo seguro.';
+
+  @override
+  String get onboardingTitle2 => 'Garantías y Documentos Seguros';
+
+  @override
+  String get onboardingDesc2 =>
+      'Guarda garantías, facturas y documentos importantes en tu bóveda digital; nunca te pierdas una fecha de vencimiento.';
+
+  @override
+  String get onboardingTitle3 =>
+      'Controla tu Presupuesto y Reduce Desperdicios';
+
+  @override
+  String get onboardingDesc3 =>
+      'Controla ingresos y gastos en tiempo real y supervisa las fechas de caducidad para evitar el desperdicio.';
+
+  @override
+  String get onboardingTitle4 => 'Lista de Compras Compartida';
+
+  @override
+  String get onboardingDesc4 =>
+      'Organiza todas las necesidades del hogar en una lista compartida con tu familia; sincronizada en tiempo real.';
 }

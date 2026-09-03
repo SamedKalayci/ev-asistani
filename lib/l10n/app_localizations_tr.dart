@@ -1348,4 +1348,41 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get linkAccountBtn => 'Hesabı Bağla';
+
+  @override
+  String get onboardingSkip => 'Geç';
+
+  @override
+  String get onboardingNext => 'İleri';
+
+  @override
+  String get onboardingStart => 'Hemen Başla';
+
+  @override
+  String get onboardingTitle1 => 'Evinizin Dijital Asistanı';
+
+  @override
+  String get onboardingDesc1 =>
+      'Tüm ev organizasyonunuzu, ihtiyaçlarınızı ve aile bireylerinizi tek bir güvenli çatı altında kolayca yönetin.';
+
+  @override
+  String get onboardingTitle2 => 'Garantiler & Evraklar Güvende';
+
+  @override
+  String get onboardingDesc2 =>
+      'Cihaz garantilerinizi, faturalarınızı ve önemli evraklarınızı dijital kasanızda saklayın; garanti bitişlerini kaçırmayın.';
+
+  @override
+  String get onboardingTitle3 => 'Bütçeni Koru, İsrafı Önle';
+
+  @override
+  String get onboardingDesc3 =>
+      'Gelir ve giderlerinizi anlık takip edin, gıdalarınızın son kullanma tarihlerini izleyerek israfın önüne geçin.';
+
+  @override
+  String get onboardingTitle4 => 'Ortak Alışveriş & İhtiyaç Listesi';
+
+  @override
+  String get onboardingDesc4 =>
+      'Evinizin tüm ihtiyaçlarını ailenizle ortak listede toplayın; markette hiçbir şeyi unutmayın ve anlık senkronize olun.';
 }

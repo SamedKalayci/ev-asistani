@@ -1339,4 +1339,41 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get linkAccountBtn => 'Hesabı Bağla';
+
+  @override
+  String get onboardingSkip => 'Keç';
+
+  @override
+  String get onboardingNext => 'İrəli';
+
+  @override
+  String get onboardingStart => 'Başla';
+
+  @override
+  String get onboardingTitle1 => 'Evinizin Rəqəmsal Köməkçisi';
+
+  @override
+  String get onboardingDesc1 =>
+      'Bütün ev təşkilatınızı, ehtiyaclarınızı və ailə üzvlərinizi vahid və təhlükəsiz yerdə asanlıqla idarə edin.';
+
+  @override
+  String get onboardingTitle2 => 'Zəmanətlər və Sənədlər Təhlükəsizdə';
+
+  @override
+  String get onboardingDesc2 =>
+      'Zəmanətlərinizi, qəbzlərinizi və vacib sənədlərinizi rəqəmsal kasanızda saxlayın; müddətləri qaçırmayın.';
+
+  @override
+  String get onboardingTitle3 => 'Büdcəyə Nəzarət və İsrafın Qarşısı';
+
+  @override
+  String get onboardingDesc3 =>
+      'Gəlir və xərclərinizi anlıq izləyin, ərzaqların son istifadə tarixlərinə nəzarət edərək israfın qarşısını alın.';
+
+  @override
+  String get onboardingTitle4 => 'Ortaq Alış-veriş və Ehtiyac Siyahısı';
+
+  @override
+  String get onboardingDesc4 =>
+      'Evinizin bütün ehtiyaclarını ailənizlə ortaq siyahıda toplayın; anlıq sinxronlaşaraq heç nəyi unutmayın.';
 }

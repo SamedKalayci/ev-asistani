@@ -81,11 +81,14 @@ class WarrantyNotifier extends AsyncNotifier<void> {
     });
   }
 
-  Future<void> deleteItem(String itemId) async {
+  Future<void> deleteItem(String itemId, {String? invoiceUrl}) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await _repo.deleteItem(_familyId, itemId);
       await _notificationService.cancelWarrantyNotifications(itemId);
+      if (invoiceUrl != null && invoiceUrl.isNotEmpty) {
+        await ref.read(storageServiceProvider).deleteFileByUrl(invoiceUrl);
+      }
     });
   }
 }

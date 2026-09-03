@@ -1348,4 +1348,41 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get linkAccountBtn => 'Vincular conta';
+
+  @override
+  String get onboardingSkip => 'Pular';
+
+  @override
+  String get onboardingNext => 'Avançar';
+
+  @override
+  String get onboardingStart => 'Começar';
+
+  @override
+  String get onboardingTitle1 => 'Seu Assistente Doméstico Digital';
+
+  @override
+  String get onboardingDesc1 =>
+      'Gerencie facilmente a organização da sua casa, necessidades diárias e família sob um mesmo teto seguro.';
+
+  @override
+  String get onboardingTitle2 => 'Garantias e Documentos Seguros';
+
+  @override
+  String get onboardingDesc2 =>
+      'Guarde suas garantias, notas fiscais e documentos importantes no seu cofre digital; nunca perca os prazos.';
+
+  @override
+  String get onboardingTitle3 => 'Orçamento Inteligente & Menos Desperdício';
+
+  @override
+  String get onboardingDesc3 =>
+      'Acompanhe receitas e despesas em tempo real e monitore as datas de validade para evitar desperdícios.';
+
+  @override
+  String get onboardingTitle4 => 'Lista de Compras Compartilhada';
+
+  @override
+  String get onboardingDesc4 =>
+      'Organize todas as necessidades da casa em uma lista compartilhada com sua família em tempo real.';
 }

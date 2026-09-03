@@ -482,5 +482,16 @@
   "signOutAnonymousTitle": "Anonim Hesaptan Çıkış Yap",
   "signOutAnonymousDesc": "Tüm verileriniz ve aile erişiminiz kaybolacaktır. Hesabınızı bağlamadan çıkış yapmak istediğinize emin misiniz?",
   "signOutConfirmDesc": "Hesabınızdan çıkış yapmak istediğinize emin misiniz?",
-  "linkAccountBtn": "Hesabı Bağla"
+  "linkAccountBtn": "Hesabı Bağla",
+  "onboardingSkip": "Geç",
+  "onboardingNext": "İleri",
+  "onboardingStart": "Hemen Başla",
+  "onboardingTitle1": "Evinizin Dijital Asistanı",
+  "onboardingDesc1": "Tüm ev organizasyonunuzu, ihtiyaçlarınızı ve aile bireylerinizi tek bir güvenli çatı altında kolayca yönetin.",
+  "onboardingTitle2": "Garantiler & Evraklar Güvende",
+  "onboardingDesc2": "Cihaz garantilerinizi, faturalarınızı ve önemli evraklarınızı dijital kasanızda saklayın; garanti bitişlerini kaçırmayın.",
+  "onboardingTitle3": "Bütçeni Koru, İsrafı Önle",
+  "onboardingDesc3": "Gelir ve giderlerinizi anlık takip edin, gıdalarınızın son kullanma tarihlerini izleyerek israfın önüne geçin.",
+  "onboardingTitle4": "Ortak Alışveriş & İhtiyaç Listesi",
+  "onboardingDesc4": "Evinizin tüm ihtiyaçlarını ailenizle ortak listede toplayın; markette hiçbir şeyi unutmayın ve anlık senkronize olun."
 }
