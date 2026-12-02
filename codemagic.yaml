@@ -2,29 +2,48 @@ workflows:
   ios-release:
     name: iOS Release Build
     max_build_duration: 60
-    instance_type: mac_mini_m1
+    instance_type: mac_mini_m2
+
+    integrations:
+      app_store_connect: ev-asistani-test
+
     environment:
+      groups:
+        - app_config
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.samedkalayci.evasistani
-      flutter: default
+      flutter: stable
       xcode: latest
       cocoapods: default
+
     scripts:
-      - name: Set up code signing settings on Xcode project
+      - name: Create environment file
         script: |
-          xcode-project use-profiles
+          set -e
+          echo "$ENV_FILE_BASE64" | base64 --decode > .env
+          test -s .env
+          grep -q '^REVENUECAT_API_KEY_IOS=.' .env
+          grep -q '^ADMOB_INTERSTITIAL_ID_IOS=.' .env
+
       - name: Get Flutter packages
         script: |
           flutter pub get
-      - name: Flutter build IPA (no codesign)
+
+      - name: Set up code signing
         script: |
-          flutter build ipa --release --no-codesign
-      - name: Package and sign IPA with Codemagic
+          xcode-project use-profiles
+
+      - name: Build signed IPA
         script: |
-          xcode-project build-ipa \
-            --workspace ios/Runner.xcworkspace \
-            --scheme Runner
+          flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
+
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
