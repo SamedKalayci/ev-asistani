@@ -14,7 +14,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: com.samedkalayci.evasistani
       flutter: stable
-      xcode: latest
+      xcode: 26.6
       cocoapods: default
 
     scripts:
@@ -47,3 +47,4 @@ workflows:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+
