@@ -299,7 +299,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeAdsSubtitle =>
-      'Permanently remove ads with a one-time purchase!';
+      'Remove interstitial ads for your entire family.';
 
   @override
   String get removeAdsActive => 'Ad-Free Version Active ✅';
@@ -1243,7 +1243,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adFreeActiveDesc =>
-      'You\'ve completely removed ads, enjoy the app experience!';
+      'Interstitial ads are removed for your entire family. Enjoy!';
 
   @override
   String get activeBadge => 'ACTIVE';
@@ -1253,7 +1253,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get buyAdFreeDesc =>
-      'Remove all ads across the app, enjoy an uninterrupted experience.';
+      'All features are free. Optionally subscribe to remove interstitial ads for your whole family.';
 
   @override
   String get monthlyYearlyFlexiblePlans => 'Monthly & Yearly Flexible Plans';
@@ -1266,21 +1266,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adFreeHeaderSubtitle =>
-      'Remove all ads for a seamless and fast home experience.';
+      'All features are free. Subscribing is optional and removes interstitial ads for your entire family.';
 
   @override
-  String get zeroAdsTitle => 'Zero Ads, Seamless Usage';
+  String get zeroAdsTitle => 'Ad-Free Experience';
 
   @override
-  String get zeroAdsSubtitle =>
-      'All pop-up and banner ads across screens are blocked.';
+  String get zeroAdsSubtitle => 'Manage your home without interstitial ads.';
 
   @override
-  String get allFamilyIncludedTitle => 'Included for All Family Members';
+  String get allFamilyIncludedTitle => 'One Subscription for the Whole Family';
 
   @override
   String get allFamilyIncludedSubtitle =>
-      'Everyone in your household gets ad-free access automatically.';
+      'Every family member enjoys an ad-free experience.';
 
   @override
   String get fasterPageTransitionsTitle => 'Faster Page Transitions';
@@ -1326,7 +1325,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adFreeActivatedToast =>
-      '🎉 Your ad-free subscription has been activated!';
+      '🎉 Ad-free subscription activated for your whole family!';
 
   @override
   String get purchasesRestoredToast => '🎉 Purchases successfully restored!';

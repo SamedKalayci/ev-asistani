@@ -296,7 +296,7 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get removeAdsSubtitle =>
-      'Birdəfəlik ödənişlə həmişəlik reklamsız istifadə edin!';
+      'Bütün ailəniz üçün keçid reklamlarını silin.';
 
   @override
   String get removeAdsActive => 'Reklamsız Versiya Aktivdir ✅';
@@ -1238,7 +1238,7 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get adFreeActiveDesc =>
-      'Reklamlardan tamamilə azad oldunuz, tətbiqdən həzz alın!';
+      'Bütün ailəniz üçün keçid reklamları silindi, zövq alın!';
 
   @override
   String get activeBadge => 'AKTİV';
@@ -1248,7 +1248,7 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get buyAdFreeDesc =>
-      'Tətbiq daxilində bütün reklamları silin, fasiləsiz təcrübə yaşayın.';
+      'Bütün funksiyalar pulsuzdur. İstəyə bağlı abunəliklə bütün ailəniz üçün keçid reklamlarını silin.';
 
   @override
   String get monthlyYearlyFlexiblePlans => 'Aylıq və İllik Çevik Planlar';
@@ -1261,21 +1261,20 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get adFreeHeaderSubtitle =>
-      'Bütün reklamları silin, fasiləsiz və sürətli təcrübə yaşayın.';
+      'Bütün funksiyalar pulsuzdur. Abunəlik istəyə bağlıdır və bütün ailəniz üçün keçid reklamlarını silir.';
 
   @override
-  String get zeroAdsTitle => 'Sıfır Reklam, Fasiləsiz İstifadə';
+  String get zeroAdsTitle => 'Reklamsız İstifadə';
 
   @override
-  String get zeroAdsSubtitle =>
-      'Səhifə keçidlərində və əməliyyatlarda bütün reklamlar bloklanır.';
+  String get zeroAdsSubtitle => 'Keçid reklamları olmadan evinizi idarə edin.';
 
   @override
-  String get allFamilyIncludedTitle => 'Bütün Ailə Üvləri Üçün Daxildir';
+  String get allFamilyIncludedTitle => 'Bütün Ailə Üçün Tək Abunəlik';
 
   @override
   String get allFamilyIncludedSubtitle =>
-      'Ailənizdəki bütün fərdlər avtomatik olaraq reklamsız istifadə edir.';
+      'Bütün ailə üzvləri reklamsız istifadə etsin.';
 
   @override
   String get fasterPageTransitionsTitle => 'Daha Sürətli Səhifə Keçidləri';
@@ -1321,7 +1320,7 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get adFreeActivatedToast =>
-      '🎉 Reklamsız göstəriş abunəliyiniz aktivləşdirildi!';
+      '🎉 Bütün ailəniz üçün reklamsız abunəlik aktivləşdirildi!';
 
   @override
   String get purchasesRestoredToast => '🎉 Alışlar uğurla bərpa olundu!';

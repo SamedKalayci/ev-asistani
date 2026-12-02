@@ -21,9 +21,54 @@ service cloud.firestore {
              (request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.get('memberUids', []));
     }
 
+    // 3b. Atomik batch işlemlerinde commit sonrası aile üyeliğini doğrular
+    function isFamilyMemberAfter(familyId) {
+      return signedIn() &&
+             existsAfter(/databases/$(database)/documents/families/$(familyId)) &&
+             (request.auth.uid in getAfter(/databases/$(database)/documents/families/$(familyId)).data.get('memberUids', []));
+    }
+
     // 4. İşlem yapılan mevcut dokümanın (resource) üyelerinden biri olup olmadığını kontrol eder
     function isMemberOfCurrentResource() {
       return signedIn() && resource != null && (request.auth.uid in resource.data.get('memberUids', []));
+    }
+
+    // 5. Aile dokümanı verisinden ev sahibi (owner) yetkisini doğrular
+    function isFamilyOwnerResource(familyData) {
+      return signedIn() && (
+        familyData.get('ownerId', '') == request.auth.uid ||
+        familyData.get('createdBy', '') == request.auth.uid
+      );
+    }
+
+    // 6. Kullanıcının belirtilen ailenin sahibi olup olmadığını kontrol eder
+    function isFamilyOwner(familyId) {
+      return signedIn() &&
+             exists(/databases/$(database)/documents/families/$(familyId)) &&
+             isFamilyOwnerResource(get(/databases/$(database)/documents/families/$(familyId)).data);
+    }
+
+    // 7. Davet dokümanının ilgili aile ve davet koduyla eşleştiğini doğrular
+    function hasValidInviteForFamily(familyId, inviteCode) {
+      return inviteCode is string &&
+             inviteCode.size() >= 6 &&
+             exists(/databases/$(database)/documents/familyInvites/$(inviteCode)) &&
+             get(/databases/$(database)/documents/familyInvites/$(inviteCode)).data.get('familyId', '') == familyId;
+    }
+
+    // 8. Korumalı abonelik / legacy faturalandırma alanlarının istemci tarafından yazılmasını engeller
+    function hasProtectedBillingFields(data) {
+      return data.keys().hasAny([
+        'isAdFree', 'isPremium', 'legacyAdFree', 'premiumPurchasedAt',
+        'subscriptionActive', 'subscriptionExpiresAt', 'lastRcEventTs', 'activeSubscriberUids'
+      ]);
+    }
+
+    function modifiesProtectedBillingFields() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'isAdFree', 'isPremium', 'legacyAdFree', 'premiumPurchasedAt',
+        'subscriptionActive', 'subscriptionExpiresAt', 'lastRcEventTs', 'activeSubscriberUids'
+      ]);
     }
 
     // ── KULLANICILAR KOLEKSİYONU (`users/{userId}`) ──────────────────────────
@@ -36,55 +81,136 @@ service cloud.firestore {
         isFamilyMember(resource.data.familyId)
       );
       
-      // Sadece kişi kendi profilini oluşturabilir
-      allow create: if isOwner(userId);
+      // Sadece kişi kendi profilini oluşturabilir (korumalı abonelik alanları hariç)
+      allow create: if isOwner(userId) && !hasProtectedBillingFields(request.resource.data);
       
-      // Kullanıcı kendi profilini güncelleyebilir.
-      // EĞER familyId alanı güncelleniyorsa (aile değiştiriliyorsa), 
-      // yeni hedeflenen ailenin 'memberUids' listesinde halihazırda var olduğu doğrulanmalıdır.
-      allow update: if isOwner(userId) && (
-        (request.resource.data.get('familyId', null) == resource.data.get('familyId', null)) // Aile değişmiyorsa
-        || 
-        (
-          request.resource.data.get('familyId', null) != null && 
-          isFamilyMember(request.resource.data.familyId) // Yeni ailenin üyesi olduğu doğrulanmalı
+      // Kullanıcı kendi profilini güncelleyebilir (korumalı abonelik alanları hariç)
+      // Veya aile sahibi bir üyeyi çıkarırken yalnızca familyId/role/updatedAt alanlarını temizleyebilir
+      allow update: if !modifiesProtectedBillingFields() && ((
+        isOwner(userId) && (
+          (request.resource.data.get('familyId', null) == resource.data.get('familyId', null))
+          ||
+          (
+            request.resource.data.get('familyId', null) != null &&
+            isFamilyMemberAfter(request.resource.data.familyId)
+          )
+          ||
+          (request.resource.data.get('familyId', null) == null)
         )
-        ||
-        (request.resource.data.get('familyId', null) == null) // Aileden çıkılıyorsa
-      );
+      ) || (
+        resource != null &&
+        resource.data.get('familyId', null) != null &&
+        isFamilyOwner(resource.data.familyId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['familyId', 'role', 'updatedAt']) &&
+        request.resource.data.get('familyId', null) == null
+      ));
 
-      // Profil silinmesine izin verilmiyor
-      allow delete: if false;
+      // Kullanıcı kendi profilini silebilir
+      allow delete: if isOwner(userId);
+    }
+
+    // ── DAVET KODLARI KOLEKSİYONU (`familyInvites/{inviteCode}`) ─────────────
+    match /familyInvites/{inviteCode} {
+      // Yalnızca tekil kod sorgusu (get) açık; listeleme/tarama kapalı
+      allow get: if signedIn();
+      allow list: if false;
+
+      // Çakışmaları ve yetkisiz üretimi engelle: atomik batch içinde aile sahibi tarafından oluşturulabilir
+      allow create: if signedIn() &&
+        inviteCode.size() >= 10 &&
+        !exists(/databases/$(database)/documents/familyInvites/$(inviteCode)) &&
+        request.resource.data.keys().hasOnly(['familyId', 'ownerId', 'createdAt']) &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.familyId is string &&
+        existsAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)) &&
+        getAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.get('ownerId', '') == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.get('inviteCode', '') == inviteCode;
+
+      allow update: if signedIn() &&
+        resource != null &&
+        resource.data.get('ownerId', '') == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerId']) &&
+        request.resource.data.ownerId is string &&
+        existsAfter(/databases/$(database)/documents/families/$(resource.data.familyId)) &&
+        getAfter(/databases/$(database)/documents/families/$(resource.data.familyId)).data.get('ownerId', '') == request.resource.data.ownerId;
+      allow delete: if signedIn() && resource != null && resource.data.get('ownerId', '') == request.auth.uid;
     }
 
     // ── AİLELER KOLEKSİYONU (`families/{familyId}`) ──────────────────────────
     match /families/{familyId} {
       // YALNIZCA ilgili ailenin mevcut üyeleri aileyi okuyabilir ve listeleyebilir.
-      // Anonim veya dışarıdan kullanıcıların listeleme ve okuma yetkisi tamamen kapatıldı.
       allow read: if isMemberOfCurrentResource();
       
-      // Her oturum açmış kullanıcı yeni bir aile oluşturabilir (kendi UID'sini memberUids'e ekleyerek)
-      allow create: if signedIn() && (request.auth.uid in request.resource.data.get('memberUids', []));
+      // Yeni aile yalnızca oluşturan kullanıcının sahipliği ve tek üyeliğiyle açılabilir (korumalı alanlar hariç)
+      allow create: if signedIn() &&
+        !hasProtectedBillingFields(request.resource.data) &&
+        request.resource.data.get('ownerId', '') == request.auth.uid &&
+        request.resource.data.get('createdBy', '') == request.auth.uid &&
+        request.resource.data.get('inviteCode', '') is string &&
+        request.resource.data.get('inviteCode', '').size() >= 10 &&
+        request.resource.data.get('memberUids', []) == [request.auth.uid] &&
+        request.resource.data.get('memberIds', []) == [request.auth.uid];
       
-      // Aile Güncelleme Kuralları (Kritik Katılım Mantığı)
-      allow update: if signedIn() && (
-        // Durum A: İşlemi yapan kişi ZATEN ailenin mevcut bir üyesidir
-        isMemberOfCurrentResource()
-        ||
-        // Durum B: Kullanıcı davet koduyla aileye İLK DEFA katılıyordur
+      // Aile Güncelleme Kuralları (korumalı abonelik/legacy alanları asla istemciden yazılamaz)
+      allow update: if signedIn() && !modifiesProtectedBillingFields() && (
+        // Durum A: Aile sahibi isim güncelleyebilir veya üye çıkarabilir
         (
-          !(request.auth.uid in resource.data.get('memberUids', [])) && // Henüz üye değilse
-          // Sadece kendi UID'sini memberUids listesine eklemesine izin ver (mevcut üyeler silinemez)
+          isFamilyOwnerResource(resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'familyName', 'name', 'memberUids', 'memberIds', 'updatedAt'
+          ]) &&
+          resource.data.get('memberUids', []).hasAll(request.resource.data.get('memberUids', [])) &&
+          resource.data.get('memberIds', resource.data.get('memberUids', [])).hasAll(
+            request.resource.data.get('memberIds', request.resource.data.get('memberUids', []))
+          )
+        )
+        ||
+        // Durum A2: Aile sahibi hesabını silerken sahipliği kalan bir üyeye devredip kendisini çıkarabilir
+        (
+          isFamilyOwnerResource(resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'ownerId', 'createdBy', 'memberUids', 'memberIds', 'updatedAt'
+          ]) &&
+          resource.data.get('memberUids', []).hasAll(request.resource.data.get('memberUids', [])) &&
+          request.resource.data.get('memberUids', []).size() == resource.data.get('memberUids', []).size() - 1 &&
+          !(request.auth.uid in request.resource.data.get('memberUids', [])) &&
+          resource.data.get('memberIds', resource.data.get('memberUids', [])).hasAll(request.resource.data.get('memberIds', [])) &&
+          request.resource.data.get('memberIds', []).size() == resource.data.get('memberIds', resource.data.get('memberUids', [])).size() - 1 &&
+          !(request.auth.uid in request.resource.data.get('memberIds', [])) &&
+          request.resource.data.ownerId is string &&
+          request.resource.data.ownerId in request.resource.data.get('memberUids', []) &&
+          request.resource.data.createdBy == request.resource.data.ownerId
+        )
+        ||
+        // Durum B1: Mevcut (sahip olmayan) üye yalnızca kendisini aileden çıkarabilir
+        (
+          isMemberOfCurrentResource() &&
+          !isFamilyOwnerResource(resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'memberIds', 'updatedAt']) &&
+          resource.data.get('memberUids', []).hasAll(request.resource.data.get('memberUids', [])) &&
+          request.resource.data.get('memberUids', []).size() == resource.data.get('memberUids', []).size() - 1 &&
+          !(request.auth.uid in request.resource.data.get('memberUids', [])) &&
+          resource.data.get('memberIds', resource.data.get('memberUids', [])).hasAll(request.resource.data.get('memberIds', [])) &&
+          request.resource.data.get('memberIds', []).size() == resource.data.get('memberIds', resource.data.get('memberUids', [])).size() - 1 &&
+          !(request.auth.uid in request.resource.data.get('memberIds', []))
+        )
+        ||
+        // Durum C: Geçerli davet dokümanına sahip kullanıcı yalnızca kendisini ekleyebilir
+        (
+          !(request.auth.uid in resource.data.get('memberUids', [])) &&
+          hasValidInviteForFamily(familyId, resource.data.get('inviteCode', '')) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'memberIds', 'updatedAt']) &&
           request.resource.data.get('memberUids', []).hasAll(resource.data.get('memberUids', [])) &&
           request.resource.data.get('memberUids', []).size() == resource.data.get('memberUids', []).size() + 1 &&
           (request.auth.uid in request.resource.data.get('memberUids', [])) &&
-          // Gönderilen davet kodu mevcut davet kodu ile eşleşiyor olmalı
-          request.resource.data.get('inviteCode', '') == resource.data.get('inviteCode', '')
+          request.resource.data.get('memberIds', []).hasAll(resource.data.get('memberIds', resource.data.get('memberUids', []))) &&
+          request.resource.data.get('memberIds', []).size() == resource.data.get('memberIds', resource.data.get('memberUids', [])).size() + 1 &&
+          (request.auth.uid in request.resource.data.get('memberIds', []))
         )
       );
       
-      // Sadece mevcut aile üyeleri aileyi silebilir
-      allow delete: if isMemberOfCurrentResource();
+      // Sadece aile sahibi aileyi silebilir
+      allow delete: if isFamilyOwnerResource(resource.data);
 
       // ── AİLE ALT KOLEKSİYONLARI (`finances`, `vault`, `shoppingItems`, vb.) ─
       match /{subcollection}/{docId} {
@@ -92,6 +218,25 @@ service cloud.firestore {
         // ailenin (üst dokümanın) yetkili üyesi olmak ZORUNLUDUR. (Tam veri izolasyonu)
         allow read, write: if isFamilyMember(familyId);
       }
+    }
+
+    // ── SUNUCU TARAFINDAN DOĞRULANAN ABONELİK DURUMLARI ──────────────────────
+    match /subscriptionStates/{docId} {
+      allow read, write: if false;
+    }
+
+    match /revenueCatWebhookEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /familyEntitlements/{familyId} {
+      allow get: if isFamilyMember(familyId);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /accountDeletionJobs/{uid} {
+      allow read, write: if false;
     }
   }
 }

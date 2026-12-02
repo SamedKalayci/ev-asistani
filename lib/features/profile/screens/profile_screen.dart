@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../../core/providers/locale_provider.dart';
 import '../../../core/providers/currency_provider.dart';
 import '../../../core/providers/theme_provider.dart';
+import '../../../core/config/ad_config.dart';
 import '../../../core/providers/ad_provider.dart';
 import '../../../core/providers/purchase_provider.dart';
 import '../../../core/providers/user_provider.dart';
@@ -20,6 +21,7 @@ import '../../../shared/models/family_model.dart';
 import '../../../shared/models/user_model.dart';
 import '../../../shared/widgets/app_header.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../../../shared/widgets/authenticated_storage_image.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/user_avatar.dart';
 import '../providers/family_provider.dart';
@@ -193,11 +195,45 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Future<void> _deleteAccount() async {
     final l10n = AppLocalizations.of(context)!;
+    final user = ref.read(firebaseAuthProvider).currentUser;
+    if (user == null) return;
+
+    final providers = user.providerData.map((p) => p.providerId).toSet();
+    final needsPassword = !user.isAnonymous &&
+        !providers.contains('google.com') &&
+        !providers.contains('apple.com') &&
+        providers.contains('password');
+    final passwordController = TextEditingController();
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.deleteAccount),
-        content: Text(l10n.deleteAccountConfirmDesc),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.deleteAccountConfirmDesc),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Not: Hesabınızı silmek aktif App Store / Google Play aboneliklerinizi iptal etmez.',
+              style: AppTypography.bodySmall.copyWith(
+                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            if (needsPassword) ...[
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Mevcut Parolanız',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -214,18 +250,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
     );
 
+    final password = passwordController.text;
+    passwordController.dispose();
+
     if (confirmed == true && mounted) {
       try {
-        final user = ref.read(firebaseAuthProvider).currentUser;
-        if (user != null) {
-          final currentFamily = ref.read(currentFamilyProvider).valueOrNull;
-          await ref.read(authRepositoryProvider).deleteAccount(
-                uid: user.uid,
-                currentFamily: currentFamily,
-              );
-        }
+        final currentFamily = ref.read(currentFamilyProvider).valueOrNull;
+        await ref.read(authRepositoryProvider).deleteAccount(
+              uid: user.uid,
+              currentFamily: currentFamily,
+              password: needsPassword ? password : null,
+            );
       } catch (e) {
-        if (e.toString().contains('requires-recent-login')) {
+        final errStr = e.toString();
+        if (errStr.contains('reauth-cancelled')) {
+          return;
+        }
+        if (errStr.contains('requires-recent-login')) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -239,7 +280,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Hata: $e'),
+                content: Text('Hesap silinemedi: $e'),
                 backgroundColor: AppColors.error,
               ),
             );
@@ -527,8 +568,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           );
         } else {
           // Başarılıysa geçiş reklamı göster
-          if (!isPro) {
-            await ref.read(adServiceProvider).showInterstitialAd();
+          if (AdConfig.enableFamilyCreationInterstitial && !isPro) {
+            unawaited(ref.read(adServiceProvider).showInterstitialAd());
           }
         }
       }
@@ -556,7 +597,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'Aile üyenizin sizinle paylaştığı 6 haneli davet kodunu girin.',
+                    'Aile üyenizin sizinle paylaştığı davet kodunu girin.',
                   ),
                   const SizedBox(height: AppSpacing.md),
                   AppTextField(
@@ -565,7 +606,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     controller: controller,
                     validator: (v) {
                       if (v == null || v.trim().isEmpty) return 'Davet kodu zorunludur.';
-                      if (v.trim().length != 6) return 'Davet kodu 6 haneli olmalıdır.';
+                      if (v.trim().length < 6) return 'Geçerli bir davet kodu girin.';
                       return null;
                     },
                   ),
@@ -933,7 +974,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final avatarUrl = user?.effectiveAvatarUrl ?? '';
     final avatarType = user?.safeAvatarType ?? AvatarType.presetAvatar;
     final isEmoji = avatarType == AvatarType.emoji && avatarUrl.isNotEmpty;
-    final isNetworkImage = avatarUrl.startsWith('http') && !isEmoji;
+    final isRemoteImage = (avatarUrl.startsWith('http') ||
+            avatarUrl.startsWith('users/') ||
+            avatarUrl.startsWith('families/')) &&
+        !isEmoji;
     final isLocalAsset = avatarUrl.startsWith('assets/') && !isEmoji;
 
     return Container(
@@ -966,16 +1010,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   child: CircleAvatar(
                     radius: 40,
                     backgroundColor: colorScheme.primaryContainer,
-                    backgroundImage:
-                        isNetworkImage ? NetworkImage(avatarUrl) : null,
-                    child: isLocalAsset
+                    child: isRemoteImage
                         ? ClipOval(
-                            child: Image.asset(
-                              avatarUrl,
+                            child: AuthenticatedStorageImage(
+                              pathOrUrl: avatarUrl,
                               width: 80,
                               height: 80,
                               fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Text(
+                              fallback: Text(
                                 displayName.isNotEmpty
                                     ? displayName[0].toUpperCase()
                                     : 'K',
@@ -986,13 +1028,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ),
                             ),
                           )
-                        : isEmoji
-                            ? Text(
-                                avatarUrl,
-                                style: const TextStyle(fontSize: 38),
-                              )
-                            : (!isNetworkImage
-                                ? Text(
+                        : isLocalAsset
+                            ? ClipOval(
+                                child: Image.asset(
+                                  avatarUrl,
+                                  width: 80,
+                                  height: 80,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) => Text(
                                     displayName.isNotEmpty
                                         ? displayName[0].toUpperCase()
                                         : 'K',
@@ -1000,8 +1043,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       color: colorScheme.onPrimaryContainer,
                                       fontWeight: FontWeight.bold,
                                     ),
+                                  ),
+                                ),
+                              )
+                            : isEmoji
+                                ? Text(
+                                    avatarUrl,
+                                    style: const TextStyle(fontSize: 38),
                                   )
-                                : null),
+                                : Text(
+                                    displayName.isNotEmpty
+                                        ? displayName[0].toUpperCase()
+                                        : 'K',
+                                    style: AppTypography.displayMedium.copyWith(
+                                      color: colorScheme.onPrimaryContainer,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                   ),
                 ),
               ),
@@ -1200,13 +1258,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     try {
       final service = ref.read(purchaseServiceProvider);
       final customerInfo = await service.restorePurchases();
-      final isEntitled = customerInfo != null &&
-          (customerInfo.entitlements.all['remove_ads']?.isActive == true ||
-           customerInfo.entitlements.all['pro']?.isActive == true ||
-           customerInfo.entitlements.all['premium']?.isActive == true);
+      final isEntitled = service.hasActiveEntitlement(customerInfo);
 
       if (isEntitled) {
-        await ref.read(isAdFreeProvider.notifier).setAdFreeForFamily();
+        ref.invalidate(customerInfoProvider);
+        ref.invalidate(familyEntitlementProvider);
       }
 
       closeOverlay();

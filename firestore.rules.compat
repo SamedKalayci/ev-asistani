@@ -1,0 +1,219 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // GEÇİCİ GERİYE DÖNÜK UYUMLU KURALLAR (Staged Rollout Only)
+    // Eski App Store sürümü emekli edildikten sonra `firestore.rules` (strict) dağıtılmalıdır.
+
+    function signedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isFamilyMember(familyId) {
+      return signedIn() &&
+             exists(/databases/$(database)/documents/families/$(familyId)) &&
+             (request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.get('memberUids', []));
+    }
+
+    function isFamilyMemberAfter(familyId) {
+      return signedIn() &&
+             existsAfter(/databases/$(database)/documents/families/$(familyId)) &&
+             (request.auth.uid in getAfter(/databases/$(database)/documents/families/$(familyId)).data.get('memberUids', []));
+    }
+
+    function isMemberOfCurrentResource() {
+      return signedIn() && resource != null && (request.auth.uid in resource.data.get('memberUids', []));
+    }
+
+    function isFamilyOwnerResource(familyData) {
+      return signedIn() && (
+        familyData.get('ownerId', '') == request.auth.uid ||
+        familyData.get('createdBy', '') == request.auth.uid
+      );
+    }
+
+    function isFamilyOwner(familyId) {
+      return signedIn() &&
+             exists(/databases/$(database)/documents/families/$(familyId)) &&
+             isFamilyOwnerResource(get(/databases/$(database)/documents/families/$(familyId)).data);
+    }
+
+    function hasValidInviteForFamily(familyId, inviteCode) {
+      return inviteCode is string &&
+             inviteCode.size() >= 6 &&
+             exists(/databases/$(database)/documents/familyInvites/$(inviteCode)) &&
+             get(/databases/$(database)/documents/familyInvites/$(inviteCode)).data.get('familyId', '') == familyId;
+    }
+
+    // Sunucu-only alanlar her zaman korunur; yalnızca eski istemci uyumluluğu için
+    // `isAdFree`, `isPremium`, `premiumPurchasedAt` geçici olarak ayrılır.
+    function hasServerOnlyBillingFields(data) {
+      return data.keys().hasAny([
+        'legacyAdFree', 'subscriptionActive', 'subscriptionExpiresAt',
+        'lastRcEventTs', 'activeSubscriberUids'
+      ]);
+    }
+
+    function modifiesServerOnlyBillingFields() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'legacyAdFree', 'subscriptionActive', 'subscriptionExpiresAt',
+        'lastRcEventTs', 'activeSubscriberUids'
+      ]);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || (
+        signedIn() &&
+        resource != null &&
+        resource.data.get('familyId', null) != null &&
+        isFamilyMember(resource.data.familyId)
+      );
+
+      allow create: if isOwner(userId) && !hasServerOnlyBillingFields(request.resource.data);
+
+      allow update: if !modifiesServerOnlyBillingFields() && ((
+        isOwner(userId) && (
+          (request.resource.data.get('familyId', null) == resource.data.get('familyId', null))
+          ||
+          (
+            request.resource.data.get('familyId', null) != null &&
+            isFamilyMemberAfter(request.resource.data.familyId)
+          )
+          ||
+          (request.resource.data.get('familyId', null) == null)
+        )
+      ) || (
+        resource != null &&
+        resource.data.get('familyId', null) != null &&
+        isFamilyOwner(resource.data.familyId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['familyId', 'role', 'updatedAt']) &&
+        request.resource.data.get('familyId', null) == null
+      ));
+
+      allow delete: if isOwner(userId);
+    }
+
+    match /familyInvites/{inviteCode} {
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if signedIn() &&
+        inviteCode.size() >= 10 &&
+        !exists(/databases/$(database)/documents/familyInvites/$(inviteCode)) &&
+        request.resource.data.keys().hasOnly(['familyId', 'ownerId', 'createdAt']) &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.familyId is string &&
+        existsAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)) &&
+        getAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.get('ownerId', '') == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.get('inviteCode', '') == inviteCode;
+
+      allow update: if signedIn() &&
+        resource != null &&
+        resource.data.get('ownerId', '') == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerId']) &&
+        request.resource.data.ownerId is string &&
+        existsAfter(/databases/$(database)/documents/families/$(resource.data.familyId)) &&
+        getAfter(/databases/$(database)/documents/families/$(resource.data.familyId)).data.get('ownerId', '') == request.resource.data.ownerId;
+      allow delete: if signedIn() && resource != null && resource.data.get('ownerId', '') == request.auth.uid;
+    }
+
+    match /families/{familyId} {
+      allow read: if isMemberOfCurrentResource();
+
+      // Eski 6 haneli istemci uyumluluğu korunur
+      allow create: if signedIn() &&
+        !hasServerOnlyBillingFields(request.resource.data) &&
+        request.resource.data.get('ownerId', '') == request.auth.uid &&
+        request.resource.data.get('createdBy', '') == request.auth.uid &&
+        request.resource.data.get('inviteCode', '') is string &&
+        request.resource.data.get('inviteCode', '').size() >= 6 &&
+        request.resource.data.get('memberUids', []) == [request.auth.uid] &&
+        request.resource.data.get('memberIds', []) == [request.auth.uid];
+
+      allow update: if signedIn() && !modifiesServerOnlyBillingFields() && (
+        (
+          isFamilyOwnerResource(resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'familyName', 'name', 'memberUids', 'memberIds', 'updatedAt', 'isAdFree', 'isPremium'
+          ]) &&
+          resource.data.get('memberUids', []).hasAll(request.resource.data.get('memberUids', [])) &&
+          resource.data.get('memberIds', resource.data.get('memberUids', [])).hasAll(
+            request.resource.data.get('memberIds', request.resource.data.get('memberUids', []))
+          )
+        )
+        ||
+        (
+          isFamilyOwnerResource(resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'ownerId', 'createdBy', 'memberUids', 'memberIds', 'updatedAt'
+          ]) &&
+          resource.data.get('memberUids', []).hasAll(request.resource.data.get('memberUids', [])) &&
+          request.resource.data.get('memberUids', []).size() == resource.data.get('memberUids', []).size() - 1 &&
+          !(request.auth.uid in request.resource.data.get('memberUids', [])) &&
+          resource.data.get('memberIds', resource.data.get('memberUids', [])).hasAll(request.resource.data.get('memberIds', [])) &&
+          request.resource.data.get('memberIds', []).size() == resource.data.get('memberIds', resource.data.get('memberUids', [])).size() - 1 &&
+          !(request.auth.uid in request.resource.data.get('memberIds', [])) &&
+          request.resource.data.ownerId is string &&
+          request.resource.data.ownerId in request.resource.data.get('memberUids', []) &&
+          request.resource.data.createdBy == request.resource.data.ownerId
+        )
+        ||
+        (
+          isMemberOfCurrentResource() &&
+          !isFamilyOwnerResource(resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'memberIds', 'updatedAt']) &&
+          resource.data.get('memberUids', []).hasAll(request.resource.data.get('memberUids', [])) &&
+          request.resource.data.get('memberUids', []).size() == resource.data.get('memberUids', []).size() - 1 &&
+          !(request.auth.uid in request.resource.data.get('memberUids', [])) &&
+          resource.data.get('memberIds', resource.data.get('memberUids', [])).hasAll(request.resource.data.get('memberIds', [])) &&
+          request.resource.data.get('memberIds', []).size() == resource.data.get('memberIds', resource.data.get('memberUids', [])).size() - 1 &&
+          !(request.auth.uid in request.resource.data.get('memberIds', []))
+        )
+        ||
+        (
+          isMemberOfCurrentResource() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isAdFree', 'isPremium', 'updatedAt'])
+        )
+        ||
+        (
+          !(request.auth.uid in resource.data.get('memberUids', [])) &&
+          hasValidInviteForFamily(familyId, resource.data.get('inviteCode', '')) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'memberIds', 'updatedAt']) &&
+          request.resource.data.get('memberUids', []).hasAll(resource.data.get('memberUids', [])) &&
+          request.resource.data.get('memberUids', []).size() == resource.data.get('memberUids', []).size() + 1 &&
+          (request.auth.uid in request.resource.data.get('memberUids', [])) &&
+          request.resource.data.get('memberIds', []).hasAll(resource.data.get('memberIds', resource.data.get('memberUids', []))) &&
+          request.resource.data.get('memberIds', []).size() == resource.data.get('memberIds', resource.data.get('memberUids', [])).size() + 1 &&
+          (request.auth.uid in request.resource.data.get('memberIds', []))
+        )
+      );
+
+      allow delete: if isFamilyOwnerResource(resource.data);
+
+      match /{subcollection}/{docId} {
+        allow read, write: if isFamilyMember(familyId);
+      }
+    }
+
+    match /subscriptionStates/{docId} {
+      allow read, write: if false;
+    }
+
+    match /revenueCatWebhookEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /familyEntitlements/{familyId} {
+      allow get: if isFamilyMember(familyId);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /accountDeletionJobs/{uid} {
+      allow read, write: if false;
+    }
+  }
+}

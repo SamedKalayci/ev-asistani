@@ -1,0 +1,242 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createRevenueCatWebhookHandler } = require('../src/revenuecat_webhook');
+
+function createInMemoryFirestore() {
+  const store = new Map();
+  let lock = Promise.resolve();
+
+  function makeRef(path) {
+    return {
+      path,
+      id: path.split('/').pop(),
+    };
+  }
+
+  return {
+    store,
+    collection(name) {
+      return {
+        doc(id) {
+          return makeRef(`${name}/${id}`);
+        },
+      };
+    },
+    async runTransaction(fn) {
+      const run = lock.then(async () => {
+        const writes = [];
+        const tx = {
+          async get(ref) {
+            const data = store.get(ref.path);
+            return {
+              exists: data !== undefined,
+              data: () => (data ? structuredClone(data) : undefined),
+            };
+          },
+          set(ref, data) {
+            writes.push({ path: ref.path, data: structuredClone(data) });
+          },
+        };
+        const result = await fn(tx);
+        for (const w of writes) {
+          store.set(w.path, w.data);
+        }
+        return result;
+      });
+      lock = run.catch(() => {});
+      return run;
+    },
+  };
+}
+
+function makeRes() {
+  const res = {
+    statusCode: 200,
+    body: null,
+    status(code) {
+      res.statusCode = code;
+      return res;
+    },
+    json(payload) {
+      res.body = payload;
+      return res;
+    },
+  };
+  return res;
+}
+
+function makeRcPayload({ active = true, sandbox = false, productId = 'ev_pro_yearly' } = {}) {
+  return {
+    subscriber: {
+      entitlements: {
+        remove_ads: {
+          expires_date: active ? '2099-01-01T00:00:00Z' : '2020-01-01T00:00:00Z',
+          product_identifier: productId,
+        },
+      },
+      subscriptions: {
+        [productId]: {
+          is_sandbox: sandbox,
+          store: 'app_store',
+        },
+      },
+    },
+  };
+}
+
+test('rejects unauthorized requests with 401', async () => {
+  const db = createInMemoryFirestore();
+  const handler = createRevenueCatWebhookHandler({
+    db,
+    getWebhookSecret: () => 'top-secret',
+    getApiKey: () => 'rc-key',
+  });
+  const res = makeRes();
+  await handler({ method: 'POST', headers: { authorization: 'Bearer wrong' }, body: {} }, res);
+  assert.equal(res.statusCode, 401);
+});
+
+test('verifies purchase/renewal, deduplicates, and guards out-of-order events', async () => {
+  const db = createInMemoryFirestore();
+  let apiActive = true;
+  const handler = createRevenueCatWebhookHandler({
+    db,
+    getWebhookSecret: () => 'top-secret',
+    getApiKey: () => 'rc-key',
+    nowFn: () => Date.parse('2026-12-01T00:00:00Z'),
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => makeRcPayload({ active: apiActive }),
+    }),
+  });
+
+  // 1. Initial purchase (ts=1000)
+  let res = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      headers: { authorization: 'Bearer top-secret' },
+      body: {
+        event: {
+          id: 'evt-1',
+          type: 'INITIAL_PURCHASE',
+          environment: 'PRODUCTION',
+          event_timestamp_ms: 1000,
+          app_user_id: 'uid-1',
+        },
+      },
+    },
+    res
+  );
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.status, 'processed');
+  assert.equal(db.store.get('subscriptionStates/production_uid-1').isActive, true);
+
+  // 2. Duplicate event ignored
+  res = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      headers: { authorization: 'Bearer top-secret' },
+      body: {
+        event: {
+          id: 'evt-1',
+          type: 'INITIAL_PURCHASE',
+          environment: 'PRODUCTION',
+          event_timestamp_ms: 1000,
+          app_user_id: 'uid-1',
+        },
+      },
+    },
+    res
+  );
+  assert.equal(res.body.status, 'duplicate');
+
+  // 3. Expiration event (ts=3000)
+  apiActive = false;
+  res = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      headers: { authorization: 'Bearer top-secret' },
+      body: {
+        event: {
+          id: 'evt-2',
+          type: 'EXPIRATION',
+          environment: 'PRODUCTION',
+          event_timestamp_ms: 3000,
+          app_user_id: 'uid-1',
+        },
+      },
+    },
+    res
+  );
+  assert.equal(db.store.get('subscriptionStates/production_uid-1').isActive, false);
+
+  // 4. Out-of-order older renewal (ts=2000) must NOT resurrect expired state
+  apiActive = true;
+  res = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      headers: { authorization: 'Bearer top-secret' },
+      body: {
+        event: {
+          id: 'evt-3',
+          type: 'RENEWAL',
+          environment: 'PRODUCTION',
+          event_timestamp_ms: 2000,
+          app_user_id: 'uid-1',
+        },
+      },
+    },
+    res
+  );
+  assert.deepEqual(res.body.skippedOutOfOrderUids, ['uid-1']);
+  assert.equal(db.store.get('subscriptionStates/production_uid-1').isActive, false);
+});
+
+test('handles TRANSFER and isolates SANDBOX from PRODUCTION', async () => {
+  const db = createInMemoryFirestore();
+  const handler = createRevenueCatWebhookHandler({
+    db,
+    getWebhookSecret: () => 'top-secret',
+    getApiKey: () => 'rc-key',
+    nowFn: () => Date.parse('2026-12-01T00:00:00Z'),
+    fetchImpl: async (url) => ({
+      ok: true,
+      status: 200,
+      json: async () =>
+        url.includes('uid-new')
+          ? makeRcPayload({ active: true, sandbox: true })
+          : makeRcPayload({ active: false, sandbox: true }),
+    }),
+  });
+
+  const res = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      headers: { authorization: 'Bearer top-secret' },
+      body: {
+        event: {
+          id: 'evt-transfer',
+          type: 'TRANSFER',
+          environment: 'SANDBOX',
+          event_timestamp_ms: 4000,
+          transferred_from: ['uid-old'],
+          transferred_to: ['uid-new'],
+        },
+      },
+    },
+    res
+  );
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(db.store.get('subscriptionStates/sandbox_uid-old').isActive, false);
+  assert.equal(db.store.get('subscriptionStates/sandbox_uid-new').isActive, true);
+  assert.equal(db.store.get('subscriptionStates/production_uid-new'), undefined);
+});

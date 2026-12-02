@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ev_asistani/l10n/app_localizations.dart';
 import 'core/providers/locale_provider.dart';
+import 'core/providers/purchase_provider.dart';
 import 'core/providers/theme_provider.dart';
 import 'core/providers/user_provider.dart';
 import 'core/theme/app_theme.dart';
@@ -49,6 +51,20 @@ class _EvAsistaniAppState extends ConsumerState<EvAsistaniApp> {
     // Uygulama açılışında anonim auth'u tetikle (sonucu beklemeye gerek yok —
     // bootstrapAuthProvider zaten auth akışını başlatıyor).
     ref.watch(bootstrapAuthProvider);
+    ref.watch(revenueCatIdentityReadyProvider);
+
+    ref.listen<String>(activeFamilyIdProvider, (prev, next) {
+      if (prev != null && prev != next) {
+        unawaited(ref.read(storageServiceProvider).clearCache());
+      }
+    });
+    ref.listen(authStateProvider, (prev, next) {
+      final prevUid = prev?.valueOrNull?.uid;
+      final nextUid = next.valueOrNull?.uid;
+      if (prevUid != nextUid || (prevUid != null && nextUid == null)) {
+        unawaited(ref.read(storageServiceProvider).clearCache());
+      }
+    });
 
     final router = ref.watch(appRouterProvider);
     final currentLocale = ref.watch(localeProvider);

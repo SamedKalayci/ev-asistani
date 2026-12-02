@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import '../providers/ad_provider.dart';
 import '../providers/purchase_provider.dart';
-import '../providers/user_provider.dart';
 import '../services/ad_service.dart';
 
 final purchaseControllerProvider = StateNotifierProvider<PurchaseController, bool>((ref) {
@@ -54,27 +54,11 @@ class PurchaseController extends StateNotifier<bool> {
     }
   }
 
-  /// Satın alma başarılı olduğunda local flag ve Firestore profillerini günceller.
+  /// Satın alma veya geri yükleme başarılı olduğunda bellek içi flag'i ve provider'ları yeniler.
+  /// Firestore abonelik durumları yalnızca sunucu (RevenueCat webhook) tarafından yazılır.
   Future<void> _applyProSuccess() async {
     AdService.instance.setPremium(true);
-    final user = _ref.read(userProvider).valueOrNull;
-    if (user != null) {
-      final firestoreService = _ref.read(firestoreServiceProvider);
-      final familyId = _ref.read(activeFamilyIdProvider);
-
-      await firestoreService.updateUserProfile(user.uid, {
-        'isAdFree': true,
-        'isPremium': true,
-        'premiumPurchasedAt': DateTime.now().toIso8601String(),
-      });
-
-      if (familyId.isNotEmpty) {
-        await firestoreService.updateFamily(familyId, {
-          'isAdFree': true,
-          'isPremium': true,
-        });
-      }
-    }
     _ref.invalidate(customerInfoProvider);
+    _ref.invalidate(familyEntitlementProvider);
   }
 }

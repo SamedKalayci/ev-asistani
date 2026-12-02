@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import '../../core/config/ad_config.dart';
 import '../../core/providers/ad_provider.dart';
 import '../../core/services/ad_service.dart';
 
@@ -25,7 +26,7 @@ class _PersistentBannerAdWidgetState extends ConsumerState<PersistentBannerAdWid
   }
 
   void _loadBannerAd() {
-    if (kIsWeb) return;
+    if (!AdConfig.enableBannerAds || kIsWeb) return;
 
     // Reklamsız satın alınmışsa yükleme
     final isAdFree = ref.read(isAdFreeProvider);
@@ -64,7 +65,7 @@ class _PersistentBannerAdWidgetState extends ConsumerState<PersistentBannerAdWid
   @override
   Widget build(BuildContext context) {
     // 1. Web'de veya reklamlar kaldırılmışsa alanı sıfırla (shrink)
-    if (kIsWeb) return const SizedBox.shrink();
+    if (!AdConfig.enableBannerAds || kIsWeb) return const SizedBox.shrink();
 
     final isAdFree = ref.watch(isAdFreeProvider);
     if (isAdFree) {

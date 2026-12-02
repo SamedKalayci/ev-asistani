@@ -8,7 +8,7 @@ class ATTService {
   /// Bu fonksiyonu uygulama başlarken (örneğin SplashScreen sonrası veya ana ekranda) çağırabilirsiniz.
   static Future<void> requestTrackingAuthorization() async {
     // Sadece iOS platformunda çalışır
-    if (!Platform.isIOS) return;
+    if (kIsWeb || !Platform.isIOS) return;
 
     try {
       final status = await AppTrackingTransparency.trackingAuthorizationStatus;

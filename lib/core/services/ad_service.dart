@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/ad_config.dart';
 import '../config/env_config.dart';
 
 /// Google Mobile Ads (AdMob) ve Freemium altyapısını yöneten singleton servis.
@@ -13,13 +15,35 @@ class AdService {
   AdService._();
   static final AdService instance = AdService._();
 
+  static const String _prefDailyDateKey = 'interstitial_impression_date';
+  static const String _prefDailyCountKey = 'interstitial_daily_count';
+  static const String _prefLastImpressionTsKey =
+      'interstitial_last_impression_ts';
+
+  final DateTime _sessionStartTime = DateTime.now();
   bool _isInitialized = false;
+  bool _canRequestAds = false;
+  bool _isPremiumResolved = false;
+  bool _isShowingInterstitial = false;
+
+  bool get canRequestAds => _canRequestAds;
 
   /// Freemium kontrol bayrağı (Varsayılan: false).
   /// [isPremium] true ise Interstitial reklamlar gösterilmez.
   bool isPremium = false;
 
-  void setPremium(bool value) => isPremium = value;
+  void setPremium(bool value) {
+    _isPremiumResolved = true;
+    isPremium = value;
+    if (value) {
+      _preloadedInterstitialAd?.dispose();
+      _preloadedInterstitialAd = null;
+    } else if (_isInitialized && _canRequestAds && AdConfig.enableInterstitialAds) {
+      preloadInterstitialAd();
+    }
+  }
+
+  void clearPremiumResolution() => _isPremiumResolved = false;
 
   InterstitialAd? _preloadedInterstitialAd;
   bool _isInterstitialLoading = false;
@@ -60,18 +84,73 @@ class AdService {
     return '';
   }
 
-  // ── Başlatma ──────────────────────────────────────────────────────────────
+  // ── Başlatma ve Google UMP Rıza Yönetimi ──────────────────────────────────
 
-  /// AdMob SDK'sını başlatır (Web ortamında çalıştırmaz).
+  /// Google UMP (User Messaging Platform) rıza akışını çalıştırır.
+  /// Reklam isteği yalnızca `canRequestAds()` izin verirse `true` döner.
+  Future<bool> _gatherConsent() async {
+    if (kIsWeb) return false;
+    final completer = Completer<bool>();
+
+    try {
+      final params = ConsentRequestParameters();
+      ConsentInformation.instance.requestConsentInfoUpdate(
+        params,
+        () async {
+          try {
+            await ConsentForm.loadAndShowConsentFormIfRequired(
+              (formError) async {
+                if (formError != null) {
+                  debugPrint('UMP form error: ${formError.message}');
+                }
+                final allowed = await ConsentInformation.instance.canRequestAds();
+                _canRequestAds = allowed;
+                if (!completer.isCompleted) completer.complete(allowed);
+              },
+            );
+          } catch (e) {
+            debugPrint('UMP consent form error: $e');
+            final allowed = await ConsentInformation.instance.canRequestAds();
+            _canRequestAds = allowed;
+            if (!completer.isCompleted) completer.complete(allowed);
+          }
+        },
+        (error) async {
+          debugPrint('UMP consent info update error: ${error.message}');
+          try {
+            final allowed = await ConsentInformation.instance.canRequestAds();
+            _canRequestAds = allowed;
+            if (!completer.isCompleted) completer.complete(allowed);
+          } catch (_) {
+            _canRequestAds = false;
+            if (!completer.isCompleted) completer.complete(false);
+          }
+        },
+      );
+    } catch (e) {
+      debugPrint('UMP gatherConsent error: $e');
+      _canRequestAds = false;
+      if (!completer.isCompleted) completer.complete(false);
+    }
+
+    return completer.future;
+  }
+
+  /// UMP rıza kontrolünün ardından AdMob SDK'sını başlatır (Web ortamında çalıştırmaz).
   Future<void> init() async {
     if (kIsWeb || _isInitialized) return;
     try {
+      final allowed = await _gatherConsent();
+      if (!allowed) {
+        debugPrint('UMP consent denied or pending; skipping AdMob initialization.');
+        return;
+      }
       await MobileAds.instance.initialize();
       _isInitialized = true;
       debugPrint('AdMob SDK başarıyla başlatıldı.');
-      if (!isPremium) {
-        preloadInterstitialAd();
-        preloadRewardedAd();
+      if (_isPremiumResolved && !isPremium) {
+        if (AdConfig.enableInterstitialAds) preloadInterstitialAd();
+        if (AdConfig.enableRewardedAds) preloadRewardedAd();
       }
     } catch (e) {
       debugPrint('AdMob SDK başlatılırken hata: $e');
@@ -83,7 +162,15 @@ class AdService {
 
   /// Geçiş reklamını arka planda sessizce yükler.
   void preloadInterstitialAd() {
-    if (kIsWeb || isPremium || _isInterstitialLoading || _preloadedInterstitialAd != null) return;
+    if (!AdConfig.enableInterstitialAds ||
+        kIsWeb ||
+        !_canRequestAds ||
+        !_isPremiumResolved ||
+        isPremium ||
+        _isInterstitialLoading ||
+        _preloadedInterstitialAd != null) {
+      return;
+    }
     _isInterstitialLoading = true;
     
     InterstitialAd.load(
@@ -103,27 +190,99 @@ class AdService {
     );
   }
 
+  Future<bool> _canShowInterstitialNow() async {
+    if (!AdConfig.enableInterstitialAds ||
+        kIsWeb ||
+        !_canRequestAds ||
+        !_isPremiumResolved ||
+        isPremium ||
+        _isShowingInterstitial) {
+      return false;
+    }
+    if (DateTime.now().difference(_sessionStartTime) <
+        AdConfig.initialSessionGracePeriod) {
+      return false;
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final todayStr = _getTodayDateString();
+      final storedDate = prefs.getString(_prefDailyDateKey) ?? '';
+      final dailyCount =
+          storedDate == todayStr ? (prefs.getInt(_prefDailyCountKey) ?? 0) : 0;
+      if (dailyCount >= AdConfig.maxDailyInterstitialImpressions) {
+        return false;
+      }
+
+      final lastTs = prefs.getInt(_prefLastImpressionTsKey);
+      if (lastTs != null) {
+        final elapsed = DateTime.now().difference(
+          DateTime.fromMillisecondsSinceEpoch(lastTs),
+        );
+        if (elapsed < AdConfig.interstitialCooldown) {
+          return false;
+        }
+      }
+      return true;
+    } catch (e) {
+      debugPrint('Interstitial eligibility check error: $e');
+      return false;
+    }
+  }
+
+  Future<void> _recordInterstitialImpression() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final todayStr = _getTodayDateString();
+      final storedDate = prefs.getString(_prefDailyDateKey) ?? '';
+      final currentCount =
+          storedDate == todayStr ? (prefs.getInt(_prefDailyCountKey) ?? 0) : 0;
+      await prefs.setString(_prefDailyDateKey, todayStr);
+      await prefs.setInt(_prefDailyCountKey, currentCount + 1);
+      await prefs.setInt(
+        _prefLastImpressionTsKey,
+        DateTime.now().millisecondsSinceEpoch,
+      );
+    } catch (e) {
+      debugPrint('Interstitial impression record error: $e');
+    }
+  }
+
   /// Önceden yüklenmiş reklamı gösterir ve hemen yenisini yüklemeye başlar.
   Future<void> showInterstitialAd() async {
-    if (kIsWeb || isPremium) return;
-    if (_preloadedInterstitialAd != null) {
-      final ad = _preloadedInterstitialAd!;
-      _preloadedInterstitialAd = null; // Gösterilmeden önce temizle
-      
-      ad.fullScreenContentCallback = FullScreenContentCallback(
-        onAdDismissedFullScreenContent: (ad) {
-          ad.dispose();
-          preloadInterstitialAd(); // Sonraki için yükle
-        },
-        onAdFailedToShowFullScreenContent: (ad, error) {
-          ad.dispose();
-          preloadInterstitialAd(); // Sonraki için yükle
-        },
-      );
-      await ad.show();
-    } else {
+    if (!await _canShowInterstitialNow()) return;
+
+    final ad = _preloadedInterstitialAd;
+    if (ad == null) {
       debugPrint('Ad not ready, skipping without interrupting UX.');
-      preloadInterstitialAd(); // Hazır değilse şimdiden yüklemeyi dene
+      preloadInterstitialAd();
+      return;
+    }
+
+    _preloadedInterstitialAd = null;
+    _isShowingInterstitial = true;
+
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdShowedFullScreenContent: (_) {
+        _recordInterstitialImpression();
+      },
+      onAdDismissedFullScreenContent: (ad) {
+        _isShowingInterstitial = false;
+        ad.dispose();
+        preloadInterstitialAd();
+      },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        _isShowingInterstitial = false;
+        ad.dispose();
+        preloadInterstitialAd();
+      },
+    );
+
+    try {
+      await ad.show();
+    } catch (e) {
+      _isShowingInterstitial = false;
+      ad.dispose();
+      debugPrint('Interstitial show error: $e');
     }
   }
 
@@ -132,13 +291,19 @@ class AdService {
   /// Belirtilen [featureKey] için sayacı hafızada (in-memory / oturum bazlı) 1 artırır.
   /// Uygulama kapandığında / yeniden başlatıldığında sayaçlar sıfırlanıp başa sarar.
   /// [interval] değerine ulaşıldığında (veya [triggerFirst] true olup 1. elemana ulaşıldığında)
-  /// Geçiş Reklamını (InterstitialAd) tetikler ve sayacı sıfırlar.
+  /// Geçiş Reklamını (InterstitialAd) tetikler.
   Future<void> handleSessionFeatureAdTrigger(
     String featureKey,
     int interval, {
     bool triggerFirst = false,
   }) async {
-    if (kIsWeb || isPremium) return;
+    if (!AdConfig.enableInterstitialAds ||
+        kIsWeb ||
+        !_isPremiumResolved ||
+        isPremium ||
+        interval <= 0) {
+      return;
+    }
 
     try {
       final currentCount = (_sessionFeatureCounts[featureKey] ?? 0) + 1;
@@ -161,7 +326,12 @@ class AdService {
   /// Belirtilen [featureKey] (örn: 'expiration_add_count') için reklam eşiklerini kontrol eder.
   /// Her gün ilk işlemde sayaçları sıfırlar. [thresholds] değerlerinden birine ulaşılırsa reklam gösterir.
   Future<void> handleFeatureAdTrigger(String featureKey, List<int> thresholds) async {
-    if (kIsWeb || isPremium) return;
+    if (!AdConfig.enableInterstitialAds ||
+        kIsWeb ||
+        !_isPremiumResolved ||
+        isPremium) {
+      return;
+    }
     
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -191,7 +361,7 @@ class AdService {
 
   /// Ödüllü reklamı arka planda sessizce yükler.
   void preloadRewardedAd() {
-    if (kIsWeb || isPremium || _isRewardedLoading || _preloadedRewardedAd != null) return;
+    if (!AdConfig.enableRewardedAds || kIsWeb || !_canRequestAds || isPremium || _isRewardedLoading || _preloadedRewardedAd != null) return;
     _isRewardedLoading = true;
     
     RewardedAd.load(
@@ -216,6 +386,7 @@ class AdService {
     required VoidCallback onRewardEarned,
     VoidCallback? onAdFailed,
   }) async {
+    if (!AdConfig.enableRewardedAds) return;
     if (kIsWeb) {
       onRewardEarned();
       return;

@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/controllers/purchase_controller.dart';
-import '../../../core/providers/ad_provider.dart';
 import '../../../core/providers/purchase_provider.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -128,9 +127,13 @@ class _PaywallBottomSheetState extends ConsumerState<PaywallBottomSheet> {
             ),
           );
         } else {
-          // Firestore aktifliğini kontrol et ve gerekirse güncelle
-          await ref.read(isAdFreeProvider.notifier).setAdFreeForFamily();
-          if (mounted) Navigator.pop(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Geri yüklenecek etkin bir satın alma bulunamadı.'),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
         }
       }
     } catch (e) {
@@ -250,7 +253,14 @@ class _PaywallBottomSheetState extends ConsumerState<PaywallBottomSheet> {
                 color: colorScheme.onSurface,
               ),
             ),
-
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              l10n.adFreeHeaderSubtitle,
+              textAlign: TextAlign.center,
+              style: AppTypography.bodyMedium.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
 
             const SizedBox(height: AppSpacing.xl),
 
@@ -267,13 +277,6 @@ class _PaywallBottomSheetState extends ConsumerState<PaywallBottomSheet> {
               icon: Icons.groups_rounded,
               title: l10n.allFamilyIncludedTitle,
               subtitle: l10n.allFamilyIncludedSubtitle,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _buildFeatureTile(
-              colorScheme,
-              icon: Icons.speed_rounded,
-              title: l10n.fasterPageTransitionsTitle,
-              subtitle: l10n.fasterPageTransitionsSubtitle,
             ),
 
             const SizedBox(height: AppSpacing.xl),

@@ -2,8 +2,10 @@
 export '../../../core/providers/user_provider.dart'
     show firebaseAuthProvider, activeFamilyIdProvider;
 
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/config/ad_config.dart';
 import '../../../core/providers/ad_provider.dart';
 import '../../../core/providers/notification_provider.dart';
 import '../../../core/providers/user_provider.dart';
@@ -117,10 +119,16 @@ class ExpirationNotifier extends AsyncNotifier<void> {
       final docId = await _repo.addItem(item);
       final newItem = item.copyWith(id: docId);
       await _notificationService.scheduleExpirationNotifications(newItem);
-
-      // Oturum bazlı döngüsel geçiş reklamı (her 5 ürün eklemede bir)
-      await ref.read(adServiceProvider).handleSessionFeatureAdTrigger('expiration_add_count', 5);
     });
+
+    if (!state.hasError) {
+      unawaited(
+        ref.read(adServiceProvider).handleSessionFeatureAdTrigger(
+              'expiration_add_count',
+              AdConfig.expirationInterstitialInterval,
+            ),
+      );
+    }
   }
 
   // ── Güncelle ──────────────────────────────────────────────────────────────

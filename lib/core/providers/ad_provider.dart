@@ -1,18 +1,36 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import '../config/ad_config.dart';
 import '../services/ad_service.dart';
 import 'purchase_provider.dart';
 import 'user_provider.dart';
 import '../../features/profile/providers/family_provider.dart';
 
+/// Sunucu tarafından doğrulanmış aile reklamsız durumunu (`familyEntitlements/{familyId}`) dinler.
+/// Doküman yoksa (henüz migrasyon yapılmamış aile) `null` döner.
+final familyEntitlementProvider = StreamProvider<bool?>((ref) {
+  final familyId = ref.watch(activeFamilyIdProvider);
+  if (familyId.isEmpty) {
+    return Stream.value(null);
+  }
+  return ref
+      .watch(firestoreProvider)
+      .collection('familyEntitlements')
+      .doc(familyId)
+      .snapshots()
+      .map((snapshot) {
+        if (!snapshot.exists || snapshot.data() == null) return null;
+        return (snapshot.data()!['isAdFree'] as bool?) ?? false;
+      });
+});
+
 /// Aile bazlı reklamsız mod durumunu dinleyen provider.
 ///
 /// Öncelik sırası:
-///  1. Kullanıcının bağlı olduğu aile Firestore dokümanındaki `isAdFree == true`
-///  2. RevenueCat entitlement aktifse (ağ erişimi olduğunda)
-///  3. Aile yoksa, anonim/yeni kullanıcıysa → false (reklamlar gösterilir)
-///
-/// SharedPreferences tamamen kaldırıldı; durum artık cihaza değil aileye bağlı.
+///  1. Sunucu tarafından doğrulanmış `familyEntitlements/{familyId}.isAdFree` (varsa kesin kaynak)
+///  2. Bireysel doğrulanmış RevenueCat entitlement (kimlik senkronizeyse)
+///  3. Geçici legacy uyumluluk bayrağı (`AdConfig.enableLegacyFamilyAdFreeFallback`) — yalnızca
+///     doğrulanmış doküman henüz yoksa kullanılır; açıkça `false` ise asla geri dönülmez.
 final isAdFreeProvider = StateNotifierProvider<_AdFreeNotifier, bool>((ref) {
   return _AdFreeNotifier(ref);
 });
@@ -25,56 +43,76 @@ class _AdFreeNotifier extends StateNotifier<bool> {
   final Ref _ref;
 
   void _init() {
-    // Aktif ailenin Firestore verisini gerçek zamanlı dinle
-    _ref.listen<AsyncValue<dynamic>>(currentFamilyProvider, (_, next) {
-      final family = next.valueOrNull;
-      if (family == null) {
-        // Aile yok (anonim veya yeni kullanıcı) → reklamlar gösterilir
-        _update(false);
-        return;
-      }
-      _update((family.isAdFree as bool?) ?? false);
-    }, fireImmediately: true);
+    _ref.listen<AsyncValue<dynamic>>(
+      currentFamilyProvider,
+      (_, _) => _recompute(),
+      fireImmediately: true,
+    );
 
-    // RevenueCat müşteri bilgilerini de dinle (entitlement yenileme için)
-    _ref.listen<AsyncValue<CustomerInfo?>>(customerInfoProvider, (_, next) {
-      final customerInfo = next.value;
-      if (customerInfo != null) {
-        final activeEntitlements = customerInfo.entitlements.all;
-        final hasEntitlement =
-            (activeEntitlements['remove_ads']?.isActive ?? false) ||
-            (activeEntitlements['pro']?.isActive ?? false) ||
-            (activeEntitlements['premium']?.isActive ?? false);
-        if (hasEntitlement && !state) {
-          // RC entitlement aktifse Firestore'a da yaz
-          setAdFreeForFamily();
-        }
-      }
-    });
+    _ref.listen<AsyncValue<bool?>>(
+      familyEntitlementProvider,
+      (_, _) => _recompute(),
+      fireImmediately: true,
+    );
+
+    _ref.listen<AsyncValue<CustomerInfo?>>(
+      customerInfoProvider,
+      (_, _) => _recompute(),
+      fireImmediately: true,
+    );
+
+    _ref.listen<bool>(
+      revenueCatIdentityReadyProvider,
+      (_, _) => _recompute(),
+      fireImmediately: true,
+    );
+  }
+
+  void _recompute() {
+    final familyAsync = _ref.read(currentFamilyProvider);
+    final entitlementAsync = _ref.read(familyEntitlementProvider);
+
+    if (familyAsync.isLoading || familyAsync.hasError) {
+      AdService.instance.clearPremiumResolution();
+      return;
+    }
+
+    final isIdentityReady = _ref.read(revenueCatIdentityReadyProvider);
+    final customerInfo = _ref.read(customerInfoProvider).valueOrNull;
+    final hasIndividualRc = isIdentityReady &&
+        customerInfo != null &&
+        _ref.read(purchaseServiceProvider).hasActiveEntitlement(customerInfo);
+
+    final family = familyAsync.valueOrNull;
+    if (family == null) {
+      _update(hasIndividualRc);
+      return;
+    }
+
+    if (entitlementAsync.isLoading || entitlementAsync.hasError) {
+      AdService.instance.clearPremiumResolution();
+      return;
+    }
+
+    final verifiedFamilyAdFree = entitlementAsync.valueOrNull;
+    final bool familyAdFree;
+    if (verifiedFamilyAdFree != null) {
+      // Doğrulanmış sunucu dokümanı mevcutsa kesin kaynak budur; legacy bayrağa asla düşülmez.
+      familyAdFree = verifiedFamilyAdFree;
+    } else if (AdConfig.enableLegacyFamilyAdFreeFallback) {
+      familyAdFree = (family.isAdFree as bool?) ?? false;
+    } else {
+      familyAdFree = false;
+    }
+
+    _update(familyAdFree || hasIndividualRc);
   }
 
   void _update(bool value) {
     if (state != value) {
       state = value;
-      AdService.instance.setPremium(value);
     }
-  }
-
-  /// Satın alma sonrası çağrılır: Firestore'daki aile dokümanına isAdFree=true yazar.
-  /// Bu sayede tüm aile üyeleri anlık olarak reklamsız moda geçer.
-  Future<void> setAdFreeForFamily() async {
-    try {
-      final familyId = _ref.read(activeFamilyIdProvider);
-      if (familyId.isEmpty) {
-        // Aile yoksa hiçbir şey yapma (anonim kullanıcı)
-        return;
-      }
-      final firestoreService = _ref.read(firestoreServiceProvider);
-      await firestoreService.updateFamily(familyId, {'isAdFree': true});
-      // Firestore stream otomatik güncelleyecek; elle _update gerekmez
-    } catch (e) {
-      // Firestore yazma hatası; state güncellenmez, kullanıcı tekrar deneyebilir
-    }
+    AdService.instance.setPremium(value);
   }
 }
 

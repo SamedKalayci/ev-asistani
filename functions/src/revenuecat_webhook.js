@@ -1,0 +1,264 @@
+'use strict';
+
+const crypto = require('node:crypto');
+
+const ENTITLEMENT_IDS = Object.freeze(['remove_ads', 'pro', 'premium']);
+const VALID_ENVIRONMENTS = new Set(['PRODUCTION', 'SANDBOX']);
+
+/**
+ * Constant-time comparison against the RevenueCat webhook Authorization header.
+ */
+function verifyBearerSecret(authHeader, expectedSecret) {
+  if (typeof authHeader !== 'string' || typeof expectedSecret !== 'string') {
+    return false;
+  }
+  const secret = expectedSecret.trim();
+  if (!secret) return false;
+
+  const trimmedHeader = authHeader.trim();
+  const token = trimmedHeader.startsWith('Bearer ')
+    ? trimmedHeader.slice('Bearer '.length).trim()
+    : trimmedHeader;
+
+  const actualBuf = Buffer.from(token, 'utf8');
+  const expectedBuf = Buffer.from(secret, 'utf8');
+  if (actualBuf.length !== expectedBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(actualBuf, expectedBuf);
+}
+
+/**
+ * Extracts non-anonymous, deduplicated Firebase UIDs affected by a RevenueCat event.
+ */
+function extractAffectedUserIds(event) {
+  if (!event || typeof event !== 'object') return [];
+
+  const candidates = [];
+  if (event.type === 'TRANSFER') {
+    if (Array.isArray(event.transferred_from)) {
+      candidates.push(...event.transferred_from);
+    }
+    if (Array.isArray(event.transferred_to)) {
+      candidates.push(...event.transferred_to);
+    }
+  } else {
+    if (event.app_user_id) candidates.push(event.app_user_id);
+    if (event.original_app_user_id) candidates.push(event.original_app_user_id);
+    if (Array.isArray(event.aliases)) {
+      candidates.push(...event.aliases);
+    }
+  }
+
+  const unique = new Set();
+  for (const id of candidates) {
+    if (typeof id !== 'string') continue;
+    const trimmed = id.trim();
+    if (!trimmed || trimmed.startsWith('$RCAnonymousID:')) continue;
+    unique.add(trimmed);
+  }
+  return Array.from(unique);
+}
+
+/**
+ * Evaluates authoritative subscriber entitlements for the specified environment.
+ * Prevents sandbox purchases from activating production state when subscription
+ * metadata includes `is_sandbox`.
+ */
+function evaluateSubscriberState(subscriberPayload, environment, nowMs = Date.now()) {
+  const subscriber = (subscriberPayload && subscriberPayload.subscriber) || {};
+  const entitlements = subscriber.entitlements || {};
+  const subscriptions = subscriber.subscriptions || {};
+  const expectSandbox = environment === 'SANDBOX';
+
+  const activeEntitlements = [];
+  let maxExpiresAtMs = null;
+  let hasLifetime = false;
+  let productIdentifier = null;
+  let store = null;
+
+  for (const entitlementId of ENTITLEMENT_IDS) {
+    const ent = entitlements[entitlementId];
+    if (!ent || typeof ent !== 'object') continue;
+
+    const prodId = typeof ent.product_identifier === 'string' ? ent.product_identifier : null;
+    const sub = prodId ? subscriptions[prodId] : null;
+    if (sub && typeof sub.is_sandbox === 'boolean' && sub.is_sandbox !== expectSandbox) {
+      continue;
+    }
+
+    const expiresAtMs = ent.expires_date ? Date.parse(ent.expires_date) : null;
+    const isCurrentlyActive = expiresAtMs === null || (Number.isFinite(expiresAtMs) && expiresAtMs > nowMs);
+    if (!isCurrentlyActive) continue;
+
+    activeEntitlements.push(entitlementId);
+    if (expiresAtMs === null) {
+      hasLifetime = true;
+    } else if (!hasLifetime && (maxExpiresAtMs === null || expiresAtMs > maxExpiresAtMs)) {
+      maxExpiresAtMs = expiresAtMs;
+    }
+
+    if (!productIdentifier && prodId) {
+      productIdentifier = prodId;
+    }
+    if (!store && sub && typeof sub.store === 'string') {
+      store = sub.store;
+    }
+  }
+
+  return {
+    isActive: activeEntitlements.length > 0,
+    activeEntitlements,
+    expiresAtMs: hasLifetime ? null : maxExpiresAtMs,
+    productIdentifier,
+    store,
+  };
+}
+
+/**
+ * Queries RevenueCat REST v1 API to verify current subscriber state.
+ */
+async function fetchVerifiedSubscriber(uid, apiKey, fetchImpl = fetch) {
+  const url = `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(uid)}`;
+  const response = await fetchImpl(url, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: 'application/json',
+    },
+  });
+
+  if (response.status === 404) {
+    return { subscriber: { entitlements: {}, subscriptions: {} } };
+  }
+  if (!response.ok) {
+    throw new Error(`RevenueCat API verification failed with status ${response.status}`);
+  }
+  return response.json();
+}
+
+function createRevenueCatWebhookHandler({
+  db,
+  getWebhookSecret,
+  getApiKey,
+  fetchImpl = fetch,
+  nowFn = () => Date.now(),
+}) {
+  return async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'Method Not Allowed' });
+      return;
+    }
+
+    const expectedSecret = getWebhookSecret();
+    const apiKey = getApiKey();
+    if (!verifyBearerSecret(req.headers.authorization, expectedSecret)) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const event = req.body && req.body.event;
+    if (!event || typeof event !== 'object') {
+      res.status(400).json({ error: 'Missing event payload' });
+      return;
+    }
+
+    const eventId = typeof event.id === 'string' ? event.id.trim() : '';
+    const eventType = typeof event.type === 'string' ? event.type.trim() : 'UNKNOWN';
+    const environment = typeof event.environment === 'string' ? event.environment.trim().toUpperCase() : '';
+    const eventTimestampMs = Number(event.event_timestamp_ms);
+
+    if (!eventId || !Number.isFinite(eventTimestampMs) || !VALID_ENVIRONMENTS.has(environment)) {
+      res.status(400).json({ error: 'Invalid event id, timestamp, or environment' });
+      return;
+    }
+
+    const affectedUserIds = extractAffectedUserIds(event);
+    const nowMs = nowFn();
+
+    // Verify authoritative entitlements via RevenueCat API before entering transaction.
+    let verifiedByUid;
+    try {
+      const entries = await Promise.all(
+        affectedUserIds.map(async (uid) => {
+          const payload = await fetchVerifiedSubscriber(uid, apiKey, fetchImpl);
+          const evaluated = evaluateSubscriberState(payload, environment, nowMs);
+          return [uid, evaluated];
+        })
+      );
+      verifiedByUid = new Map(entries);
+    } catch (err) {
+      res.status(502).json({ error: 'Failed to verify entitlements with RevenueCat API' });
+      return;
+    }
+
+    const envPrefix = environment.toLowerCase();
+    const eventRef = db.collection('revenueCatWebhookEvents').doc(eventId);
+
+    const outcome = await db.runTransaction(async (tx) => {
+      const existingEvent = await tx.get(eventRef);
+      if (existingEvent.exists) {
+        return { status: 'duplicate', updatedUids: [], skippedOutOfOrderUids: [] };
+      }
+
+      const stateRefs = affectedUserIds.map((uid) => ({
+        uid,
+        ref: db.collection('subscriptionStates').doc(`${envPrefix}_${uid}`),
+      }));
+
+      const stateSnaps = await Promise.all(stateRefs.map(({ ref }) => tx.get(ref)));
+      const updatedUids = [];
+      const skippedOutOfOrderUids = [];
+
+      for (let i = 0; i < stateRefs.length; i++) {
+        const { uid, ref } = stateRefs[i];
+        const snap = stateSnaps[i];
+        const existingData = snap.exists ? snap.data() : null;
+        const lastTs = existingData && Number(existingData.lastEventTimestampMs);
+
+        if (Number.isFinite(lastTs) && lastTs > eventTimestampMs) {
+          skippedOutOfOrderUids.push(uid);
+          continue;
+        }
+
+        const verified = verifiedByUid.get(uid);
+        tx.set(ref, {
+          uid,
+          environment,
+          isActive: verified.isActive,
+          activeEntitlements: verified.activeEntitlements,
+          expiresAtMs: verified.expiresAtMs,
+          productIdentifier: verified.productIdentifier,
+          store: verified.store,
+          lastEventId: eventId,
+          lastEventTimestampMs: eventTimestampMs,
+          lastEventType: eventType,
+          verifiedAtMs: nowMs,
+        });
+        updatedUids.push(uid);
+      }
+
+      tx.set(eventRef, {
+        eventId,
+        eventType,
+        environment,
+        eventTimestampMs,
+        affectedUserIds,
+        processedAtMs: nowMs,
+      });
+
+      return { status: 'processed', updatedUids, skippedOutOfOrderUids };
+    });
+
+    res.status(200).json(outcome);
+  };
+}
+
+module.exports = {
+  ENTITLEMENT_IDS,
+  verifyBearerSecret,
+  extractAffectedUserIds,
+  evaluateSubscriberState,
+  fetchVerifiedSubscriber,
+  createRevenueCatWebhookHandler,
+};

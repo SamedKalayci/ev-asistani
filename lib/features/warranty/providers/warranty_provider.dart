@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/config/ad_config.dart';
 import '../../../core/providers/ad_provider.dart';
 import '../../../core/providers/notification_provider.dart';
 import '../../../core/providers/user_provider.dart';
@@ -66,10 +68,16 @@ class WarrantyNotifier extends AsyncNotifier<void> {
       final docId = await _repo.addItem(item);
       final newItem = item.copyWith(id: docId);
       await _notificationService.scheduleWarrantyNotifications(newItem);
-
-      // Oturum bazlı döngüsel geçiş reklamı (1-3-5 mantığı)
-      await ref.read(adServiceProvider).handleSessionFeatureAdTrigger('warranty_add_count', 2, triggerFirst: true);
     });
+
+    if (!state.hasError) {
+      unawaited(
+        ref.read(adServiceProvider).handleSessionFeatureAdTrigger(
+              'warranty_add_count',
+              AdConfig.warrantyInterstitialInterval,
+            ),
+      );
+    }
   }
 
   Future<void> updateItem(WarrantyModel item) async {

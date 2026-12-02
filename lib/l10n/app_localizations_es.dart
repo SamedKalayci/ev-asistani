@@ -298,7 +298,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get removeAdsSubtitle =>
-      '¡Sin anuncios para siempre con un solo pago!';
+      'Elimina los anuncios intersticiales para toda tu familia.';
 
   @override
   String get removeAdsActive => 'Versión Sin Anuncios Activa ✅';
@@ -1253,7 +1253,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get adFreeActiveDesc =>
-      '¡Has eliminado los anuncios por completo, disfruta de la aplicación!';
+      'Los anuncios intersticiales se eliminaron para toda tu familia. ¡Disfruta!';
 
   @override
   String get activeBadge => 'ACTIVO';
@@ -1263,7 +1263,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get buyAdFreeDesc =>
-      'Elimine todos los anuncios en la aplicación para una experiencia sin interrupciones.';
+      'Todas las funciones son gratuitas. Suscríbete opcionalmente para eliminar los anuncios intersticiales para toda tu familia.';
 
   @override
   String get monthlyYearlyFlexiblePlans =>
@@ -1277,22 +1277,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get adFreeHeaderSubtitle =>
-      'Elimine todos los anuncios para una experiencia rápida y fluida.';
+      'Todas las funciones son gratuitas. La suscripción es opcional y elimina los anuncios intersticiales para toda tu familia.';
 
   @override
-  String get zeroAdsTitle => 'Cero anuncios, uso sin interrupciones';
+  String get zeroAdsTitle => 'Uso Sin Anuncios';
 
   @override
   String get zeroAdsSubtitle =>
-      'Todos los anuncios en transiciones de página son bloqueados.';
+      'Gestiona tu hogar sin anuncios intersticiales.';
 
   @override
-  String get allFamilyIncludedTitle =>
-      'Incluido para todos los miembros de la familia';
+  String get allFamilyIncludedTitle => 'Una Suscripción para Toda la Familia';
 
   @override
   String get allFamilyIncludedSubtitle =>
-      'Todos en su hogar obtienen acceso sin anuncios automáticamente.';
+      'Todos los miembros de la familia disfrutan de una experiencia sin anuncios.';
 
   @override
   String get fasterPageTransitionsTitle => 'Transiciones de página más rápidas';
@@ -1338,7 +1337,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get adFreeActivatedToast =>
-      '¡🎉 Tu suscripción sin anuncios ha sido activada!';
+      '🎉 ¡Suscripción sin anuncios activada para toda tu familia!';
 
   @override
   String get purchasesRestoredToast => '¡🎉 Compras restauradas con éxito!';

@@ -3,6 +3,7 @@ import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_shadows.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import 'authenticated_storage_image.dart';
 
 /// Son kullanma ve garanti ekranlarında kullanılacak ortak hatırlatma kartı (ReminderCard).
 /// Material Design 3 standartlarına uygun, responsive ve kompakt yapıda.
@@ -76,12 +77,12 @@ class ReminderCard extends StatelessWidget {
     } else if (imageUrl != null && imageUrl!.isNotEmpty) {
       leadingContent = ClipRRect(
         borderRadius: AppRadius.borderMd,
-        child: Image.network(
-          imageUrl!,
+        child: AuthenticatedStorageImage(
+          pathOrUrl: imageUrl!,
           width: 40,
           height: 40,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => Container(
+          fallback: Container(
             width: 40,
             height: 40,
             color: colorScheme.surfaceContainerHigh,

@@ -653,7 +653,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeAdsSubtitle.
   ///
   /// In tr, this message translates to:
-  /// **'Tek seferlik ödeme ile kalıcı olarak reklamsız kullanın!'**
+  /// **'Tüm aileniz için geçiş reklamlarını kaldırın.'**
   String get removeAdsSubtitle;
 
   /// No description provided for @removeAdsActive.
@@ -2447,7 +2447,7 @@ abstract class AppLocalizations {
   /// No description provided for @adFreeActiveDesc.
   ///
   /// In tr, this message translates to:
-  /// **'Reklamlardan tamamen kurtuldunuz, uygulamanın keyfini çıkarın!'**
+  /// **'Tüm aileniz için geçiş reklamları kaldırıldı, keyfini çıkarın!'**
   String get adFreeActiveDesc;
 
   /// No description provided for @activeBadge.
@@ -2465,7 +2465,7 @@ abstract class AppLocalizations {
   /// No description provided for @buyAdFreeDesc.
   ///
   /// In tr, this message translates to:
-  /// **'Uygulama genelinde tüm reklamları kaldırın, kesintisiz bir deneyim yaşayın.'**
+  /// **'Tüm özellikler ücretsizdir. İsteğe bağlı abonelikle tüm aileniz için geçiş reklamlarını kaldırın.'**
   String get buyAdFreeDesc;
 
   /// No description provided for @monthlyYearlyFlexiblePlans.
@@ -2489,31 +2489,31 @@ abstract class AppLocalizations {
   /// No description provided for @adFreeHeaderSubtitle.
   ///
   /// In tr, this message translates to:
-  /// **'Tüm reklamları kaldırın, kesintisiz ve hızlı bir deneyim yaşayın.'**
+  /// **'Tüm özellikler ücretsizdir. Abonelik isteğe bağlıdır ve tüm aileniz için geçiş reklamlarını kaldırır.'**
   String get adFreeHeaderSubtitle;
 
   /// No description provided for @zeroAdsTitle.
   ///
   /// In tr, this message translates to:
-  /// **'Sıfır Reklam, Kesintisiz Kullanım'**
+  /// **'Reklamsız Kullanım'**
   String get zeroAdsTitle;
 
   /// No description provided for @zeroAdsSubtitle.
   ///
   /// In tr, this message translates to:
-  /// **'Sayfa geçişlerinde veya işlemlerde çıkan tüm reklamlar engellenir.'**
+  /// **'Geçiş reklamları olmadan evinizi yönetin.'**
   String get zeroAdsSubtitle;
 
   /// No description provided for @allFamilyIncludedTitle.
   ///
   /// In tr, this message translates to:
-  /// **'Tüm Aile Üyelerine Dahil'**
+  /// **'Tüm Aile İçin Tek Abonelik'**
   String get allFamilyIncludedTitle;
 
   /// No description provided for @allFamilyIncludedSubtitle.
   ///
   /// In tr, this message translates to:
-  /// **'Ailenizdeki tüm bireyler otomatik olarak reklamsız kullanır.'**
+  /// **'Tüm aile üyeleri reklamsız kullansın.'**
   String get allFamilyIncludedSubtitle;
 
   /// No description provided for @fasterPageTransitionsTitle.
@@ -2597,7 +2597,7 @@ abstract class AppLocalizations {
   /// No description provided for @adFreeActivatedToast.
   ///
   /// In tr, this message translates to:
-  /// **'🎉 Reklamsız gösterim aboneliğiniz aktifleştirildi!'**
+  /// **'🎉 Tüm aileniz için reklamsız abonelik aktifleştirildi!'**
   String get adFreeActivatedToast;
 
   /// No description provided for @purchasesRestoredToast.

@@ -111,14 +111,8 @@ class HomeScreen extends ConsumerWidget {
             i.status == WarrantyStatus.expired)
         .toList();
 
-    // Ücretsiz kullanıcı kısıtı: isPremium == false ise sadece 1 acil ürün
-    final displayExpirations = isPremium
-        ? upcomingExpirations.take(4).toList()
-        : upcomingExpirations.take(1).toList();
-
-    final displayWarranties = isPremium
-        ? upcomingWarranties.take(4).toList()
-        : upcomingWarranties.take(1).toList();
+    final displayExpirations = upcomingExpirations.take(4).toList();
+    final displayWarranties = upcomingWarranties.take(4).toList();
 
     return Scaffold(
       backgroundColor: colorScheme.surface,

@@ -299,7 +299,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get removeAdsSubtitle =>
-      'Tek seferlik ödeme ile kalıcı olarak reklamsız kullanın!';
+      'Tüm aileniz için geçiş reklamlarını kaldırın.';
 
   @override
   String get removeAdsActive => 'Reklamsız Sürüm Aktif ✅';
@@ -1246,7 +1246,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get adFreeActiveDesc =>
-      'Reklamlardan tamamen kurtuldunuz, uygulamanın keyfini çıkarın!';
+      'Tüm aileniz için geçiş reklamları kaldırıldı, keyfini çıkarın!';
 
   @override
   String get activeBadge => 'AKTİF';
@@ -1256,7 +1256,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get buyAdFreeDesc =>
-      'Uygulama genelinde tüm reklamları kaldırın, kesintisiz bir deneyim yaşayın.';
+      'Tüm özellikler ücretsizdir. İsteğe bağlı abonelikle tüm aileniz için geçiş reklamlarını kaldırın.';
 
   @override
   String get monthlyYearlyFlexiblePlans => 'Aylık & Yıllık Esnek Planlar';
@@ -1269,21 +1269,20 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get adFreeHeaderSubtitle =>
-      'Tüm reklamları kaldırın, kesintisiz ve hızlı bir deneyim yaşayın.';
+      'Tüm özellikler ücretsizdir. Abonelik isteğe bağlıdır ve tüm aileniz için geçiş reklamlarını kaldırır.';
 
   @override
-  String get zeroAdsTitle => 'Sıfır Reklam, Kesintisiz Kullanım';
+  String get zeroAdsTitle => 'Reklamsız Kullanım';
 
   @override
-  String get zeroAdsSubtitle =>
-      'Sayfa geçişlerinde veya işlemlerde çıkan tüm reklamlar engellenir.';
+  String get zeroAdsSubtitle => 'Geçiş reklamları olmadan evinizi yönetin.';
 
   @override
-  String get allFamilyIncludedTitle => 'Tüm Aile Üyelerine Dahil';
+  String get allFamilyIncludedTitle => 'Tüm Aile İçin Tek Abonelik';
 
   @override
   String get allFamilyIncludedSubtitle =>
-      'Ailenizdeki tüm bireyler otomatik olarak reklamsız kullanır.';
+      'Tüm aile üyeleri reklamsız kullansın.';
 
   @override
   String get fasterPageTransitionsTitle => 'Daha Hızlı Sayfa Geçişleri';
@@ -1329,7 +1328,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get adFreeActivatedToast =>
-      '🎉 Reklamsız gösterim aboneliğiniz aktifleştirildi!';
+      '🎉 Tüm aileniz için reklamsız abonelik aktifleştirildi!';
 
   @override
   String get purchasesRestoredToast =>

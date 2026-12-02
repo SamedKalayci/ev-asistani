@@ -297,7 +297,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get removeAdsSubtitle =>
-      'Χωρίς διαφημίσεις για πάντα με μία εφάπαξ πληρωμή!';
+      'Αφαιρέστε τις παρενθετικές διαφημίσεις για όλη την οικογένειά σας.';
 
   @override
   String get removeAdsActive => 'Έκδοση Χωρίς Διαφημίσεις Ενεργή ✅';
@@ -1249,7 +1249,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get adFreeActiveDesc =>
-      'Έχετε αφαιρέσει εντελώς τις διαφημίσεις, απολαύστε την εφαρμογή!';
+      'Οι παρενθετικές διαφημίσεις αφαιρέθηκαν για όλη την οικογένειά σας. Απολαύστε το!';
 
   @override
   String get activeBadge => 'ΕΝΕΡΓΟ';
@@ -1259,7 +1259,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get buyAdFreeDesc =>
-      'Αφαιρέστε όλες τις διαφημίσεις για μια εμπειρία χωρίς διακοπές.';
+      'Όλες οι λειτουργίες είναι δωρεάν. Αφαιρέστε προαιρετικά τις παρενθετικές διαφημίσεις για όλη την οικογένεια.';
 
   @override
   String get monthlyYearlyFlexiblePlans => 'Μηνιαία & Ετήσια Ευέλικτα Σχέδια';
@@ -1272,22 +1272,21 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get adFreeHeaderSubtitle =>
-      'Αφαιρέστε όλες τις διαφημίσεις για μια γρήγορη και ομαλή εμπειρία.';
+      'Όλες οι λειτουργίες είναι δωρεάν. Η συνδρομή είναι προαιρετική και αφαιρεί τις παρενθετικές διαφημίσεις για όλη την οικογένεια.';
 
   @override
-  String get zeroAdsTitle => 'Μηδέν διαφημίσεις, ομαλή χρήση';
+  String get zeroAdsTitle => 'Χρήση Χωρίς Διαφημίσεις';
 
   @override
   String get zeroAdsSubtitle =>
-      'Όλες οι διαφημίσεις στις μεταβάσεις σελίδων αποκλείονται.';
+      'Διαχειριστείτε το σπίτι σας χωρίς παρενθετικές διαφημίσεις.';
 
   @override
-  String get allFamilyIncludedTitle =>
-      'Περιλαμβάνεται για όλα τα μέλη της οικογένειας';
+  String get allFamilyIncludedTitle => 'Μία Συνδρομή για Όλη την Οικογένεια';
 
   @override
   String get allFamilyIncludedSubtitle =>
-      'Όλοι στην οικογένειά σας αποκτούν αυτόματα πρόσβαση χωρίς διαφημίσεις.';
+      'Όλα τα μέλη της οικογένειας απολαμβάνουν χρήση χωρίς διαφημίσεις.';
 
   @override
   String get fasterPageTransitionsTitle => 'Ταχύτερες μεταβάσεις σελίδων';
@@ -1335,7 +1334,7 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get adFreeActivatedToast =>
-      '🎉 Η συνδρομή σας χωρίς διαφημίσεις ενεργοποιήθηκε!';
+      '🎉 Η συνδρομή χωρίς διαφημίσεις ενεργοποιήθηκε για όλη την οικογένεια!';
 
   @override
   String get purchasesRestoredToast =>

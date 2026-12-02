@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/config/ad_config.dart';
 import '../../../core/providers/ad_provider.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../shared/services/shopping_list_service.dart';
@@ -89,10 +91,16 @@ class ShoppingNotifier extends AsyncNotifier<void> {
         category: category?.trim().isEmpty == true ? null : category?.trim(),
       );
       await _repo.addItem(item);
-      
-      // Oturum bazlı döngüsel geçiş reklamı (her 5 öge eklemede bir, oturumda sıfırlanır)
-      await ref.read(adServiceProvider).handleSessionFeatureAdTrigger('shopping_add_count', 5);
     });
+
+    if (!state.hasError) {
+      unawaited(
+        ref.read(adServiceProvider).handleSessionFeatureAdTrigger(
+              'shopping_add_count',
+              AdConfig.shoppingInterstitialInterval,
+            ),
+      );
+    }
   }
 
   // ── Dış kaynaklı toplu ekleme (tarif malzemeleri için) ────────────────────

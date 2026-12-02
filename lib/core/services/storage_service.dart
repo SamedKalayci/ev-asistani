@@ -2,11 +2,63 @@ import 'dart:io';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
-/// Firebase Storage ile dosya ve görsel yükleme işlemlerini merkezileştiren servis.
+/// Firebase Storage ile dosya ve görsel yükleme/indirme işlemlerini merkezileştiren servis.
 class StorageService {
   StorageService(this._storage);
 
   final FirebaseStorage _storage;
+
+  static const int maxImageBytes = 5 * 1024 * 1024;
+  static const int maxDocumentBytes = 10 * 1024 * 1024;
+  static const int _maxCacheEntries = 50;
+
+  final Map<String, Uint8List> _memoryCache = <String, Uint8List>{};
+  final Set<String> _tempFiles = <String>{};
+
+  bool isValidManagedPath(String path) {
+    final trimmed = path.trim();
+    if (trimmed.isEmpty || trimmed.contains('..')) return false;
+    return trimmed.startsWith('families/') || trimmed.startsWith('users/');
+  }
+
+  /// Verilen Storage object path veya Firebase Storage URL'sinin beklenen bucket
+  /// ve izinli dizinler (`families/`, `users/`) içinde olduğunu doğrular.
+  Reference? resolveManagedReference(String? pathOrUrl) {
+    if (pathOrUrl == null) return null;
+    final trimmed = pathOrUrl.trim();
+    if (trimmed.isEmpty || trimmed.contains('..')) return null;
+
+    if (isValidManagedPath(trimmed)) {
+      return _storage.ref().child(trimmed);
+    }
+
+    if (trimmed.startsWith('gs://') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('http://')) {
+      final uri = Uri.tryParse(trimmed);
+      if (uri == null) return null;
+
+      final isFirebaseStorageUri = trimmed.startsWith('gs://') ||
+          uri.host == 'firebasestorage.googleapis.com' ||
+          uri.host.endsWith('.firebasestorage.app') ||
+          uri.host == 'storage.googleapis.com';
+      if (!isFirebaseStorageUri) return null;
+
+      try {
+        final ref = _storage.refFromURL(trimmed);
+        if (ref.bucket != _storage.bucket) return null;
+        if (!isValidManagedPath(ref.fullPath)) return null;
+        return ref;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    return null;
+  }
+
+  bool isManagedStorageRef(String? pathOrUrl) =>
+      resolveManagedReference(pathOrUrl) != null;
 
   /// Dosya uzantısına göre SettableMetadata (MIME Content-Type) oluşturur.
   SettableMetadata _getMetadata(String fileName) {
@@ -107,7 +159,8 @@ class StorageService {
           await ref.putData(bytes!, metadata).whenComplete(() {});
         }
       }
-      return await ref.getDownloadURL();
+      _memoryCache.remove(ref.fullPath);
+      return ref.fullPath;
     } on FirebaseException catch (e) {
       throw Exception('Depolama hatası: ${e.message ?? 'Dosya yüklenemedi.'}');
     } catch (e) {
@@ -152,7 +205,8 @@ class StorageService {
           await ref.putData(bytes!, metadata).whenComplete(() {});
         }
       }
-      return await ref.getDownloadURL();
+      _memoryCache.remove(ref.fullPath);
+      return ref.fullPath;
     } on FirebaseException catch (e) {
       throw Exception('Depolama hatası: ${e.message ?? 'Garanti belgesi yüklenemedi.'}');
     } catch (e) {
@@ -197,7 +251,8 @@ class StorageService {
           await ref.putData(bytes!, metadata).whenComplete(() {});
         }
       }
-      return await ref.getDownloadURL();
+      _memoryCache.remove(ref.fullPath);
+      return ref.fullPath;
     } on FirebaseException catch (e) {
       throw Exception('Depolama hatası: ${e.message ?? 'Ürün görseli yüklenemedi.'}');
     } catch (e) {
@@ -238,7 +293,8 @@ class StorageService {
           await ref.putData(bytes!, metadata).whenComplete(() {});
         }
       }
-      return await ref.getDownloadURL();
+      _memoryCache.remove(ref.fullPath);
+      return ref.fullPath;
     } on FirebaseException catch (e) {
       throw Exception('Depolama hatası: ${e.message ?? 'Resim yüklenemedi.'}');
     } catch (e) {
@@ -246,15 +302,102 @@ class StorageService {
     }
   }
 
-  /// Verilen indirme bağlantısına (`downloadURL`) sahip dosyayı Firebase Storage'dan siler.
-  /// Dosya bulunamazsa veya URL geçersizse sessizce hata loglanır ve uygulama akışı kesilmez.
-  Future<void> deleteFileByUrl(String? fileUrl) async {
-    if (fileUrl == null || fileUrl.trim().isEmpty) return;
+  /// Kimlik doğrulamalı Firebase Storage SDK üzerinden bayt verisini indirir.
+  /// Yetki hatasında veya boyutu aşan dosyalarda asla herkese açık URL'e düşmez, `null` döner.
+  Future<Uint8List?> downloadBytes(
+    String? pathOrUrl, {
+    int maxSize = maxImageBytes,
+  }) async {
+    final ref = resolveManagedReference(pathOrUrl);
+    if (ref == null) return null;
+
+    final cached = _memoryCache[ref.fullPath];
+    if (cached != null) return cached;
+
     try {
-      final ref = _storage.refFromURL(fileUrl);
+      final bytes = await ref.getData(maxSize);
+      if (bytes == null) return null;
+      if (_memoryCache.length >= _maxCacheEntries) {
+        _memoryCache.remove(_memoryCache.keys.first);
+      }
+      _memoryCache[ref.fullPath] = bytes;
+      return bytes;
+    } on FirebaseException catch (e) {
+      debugPrint('StorageService.downloadBytes denied/error: ${e.code}');
+      return null;
+    } catch (e) {
+      debugPrint('StorageService.downloadBytes unexpected error: $e');
+      return null;
+    }
+  }
+
+  /// Belgeyi kimlik doğrulamalı SDK ile indirip geçici önbellek dizinine yazar.
+  Future<File?> downloadToTempFile(
+    String? pathOrUrl, {
+    int maxSize = maxDocumentBytes,
+  }) async {
+    if (kIsWeb) return null;
+    final ref = resolveManagedReference(pathOrUrl);
+    if (ref == null) return null;
+
+    final bytes = await downloadBytes(pathOrUrl, maxSize: maxSize);
+    if (bytes == null) return null;
+
+    try {
+      final cacheDir = Directory(
+        '${Directory.systemTemp.path}${Platform.pathSeparator}ev_asistani_secure_cache',
+      );
+      if (!await cacheDir.exists()) {
+        await cacheDir.create(recursive: true);
+      }
+      final rawName = ref.name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      final safeName = rawName.isEmpty ? 'document.bin' : rawName;
+      final hashPrefix = ref.fullPath.hashCode.toUnsigned(32).toRadixString(16);
+      final targetFile = File(
+        '${cacheDir.path}${Platform.pathSeparator}${hashPrefix}_$safeName',
+      );
+      await targetFile.writeAsBytes(bytes, flush: true);
+      _tempFiles.add(targetFile.path);
+      return targetFile;
+    } catch (e) {
+      debugPrint('StorageService.downloadToTempFile error: $e');
+      return null;
+    }
+  }
+
+  /// Oturum kapatıldığında veya aile değiştirildiğinde hassas önbelleği temizler.
+  Future<void> clearCache() async {
+    _memoryCache.clear();
+    if (kIsWeb) return;
+
+    for (final filePath in _tempFiles.toList()) {
+      try {
+        final file = File(filePath);
+        if (await file.exists()) {
+          await file.delete();
+        }
+      } catch (_) {}
+    }
+    _tempFiles.clear();
+
+    try {
+      final cacheDir = Directory(
+        '${Directory.systemTemp.path}${Platform.pathSeparator}ev_asistani_secure_cache',
+      );
+      if (await cacheDir.exists()) {
+        await cacheDir.delete(recursive: true);
+      }
+    } catch (_) {}
+  }
+
+  /// Verilen Storage path veya indirme bağlantısına sahip dosyayı siler.
+  Future<void> deleteFileByUrl(String? fileUrl) async {
+    final ref = resolveManagedReference(fileUrl);
+    if (ref == null) return;
+    _memoryCache.remove(ref.fullPath);
+    try {
       await ref.delete();
     } on FirebaseException catch (e) {
-      // Dosya zaten yoksa (object-not-found) sorun değil
       if (e.code != 'object-not-found') {
         debugPrint('StorageService.deleteFileByUrl error: ${e.message}');
       }

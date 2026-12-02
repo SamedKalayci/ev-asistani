@@ -70,11 +70,11 @@ class FamilyModel {
     );
   }
 
-  /// 6 haneli rastgele benzersiz davet kodu üretir (örn: "X8K9P2").
+  /// Kriptografik olarak güvenli 10 haneli benzersiz davet kodu üretir.
   static String generateInviteCode() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    final random = Random();
-    return List.generate(6, (index) => chars[random.nextInt(chars.length)]).join();
+    final random = Random.secure();
+    return List.generate(10, (_) => chars[random.nextInt(chars.length)]).join();
   }
 
   // ── Serialization ─────────────────────────────────────────────────────────

@@ -119,6 +119,19 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
     }
 
     try {
+      final storageService = ref.read(storageServiceProvider);
+      if (storageService.isManagedStorageRef(url)) {
+        final tempFile = await storageService.downloadToTempFile(url);
+        if (tempFile == null) {
+          if (mounted) {
+            _showError('Belgeye erişilemedi veya yetkiniz yok.');
+          }
+          return;
+        }
+        await launchUrl(Uri.file(tempFile.path));
+        return;
+      }
+
       if (url.startsWith('http://') || url.startsWith('https://')) {
         final uri = Uri.parse(url);
         if (await canLaunchUrl(uri)) {

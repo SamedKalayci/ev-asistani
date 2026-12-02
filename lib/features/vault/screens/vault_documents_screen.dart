@@ -11,6 +11,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_header.dart';
+import '../../../shared/widgets/authenticated_storage_image.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/no_family_empty_state.dart';
 import '../models/vault_item_model.dart';
@@ -22,7 +23,11 @@ class VaultDocumentsScreen extends ConsumerWidget {
   const VaultDocumentsScreen({super.key});
 
   /// Belge açma / görüntüleme işlevi.
-  Future<void> _handleOpenDocument(BuildContext context, VaultItemModel item) async {
+  Future<void> _handleOpenDocument(
+    BuildContext context,
+    WidgetRef ref,
+    VaultItemModel item,
+  ) async {
     final fileUrl = item.fileUrl;
     if (fileUrl == null || fileUrl.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -35,7 +40,25 @@ class VaultDocumentsScreen extends ConsumerWidget {
     }
 
     try {
-      if (fileUrl.startsWith('http')) {
+      final storageService = ref.read(storageServiceProvider);
+      if (storageService.isManagedStorageRef(fileUrl)) {
+        final tempFile = await storageService.downloadToTempFile(fileUrl);
+        if (tempFile == null) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Belgeye erişilemedi veya yetkiniz yok.'),
+                backgroundColor: AppColors.error,
+              ),
+            );
+          }
+          return;
+        }
+        await launchUrl(Uri.file(tempFile.path));
+        return;
+      }
+
+      if (fileUrl.startsWith('http://') || fileUrl.startsWith('https://')) {
         final Uri uri = Uri.parse(fileUrl);
         if (await canLaunchUrl(uri)) {
           await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -78,7 +101,11 @@ class VaultDocumentsScreen extends ConsumerWidget {
   }
 
   /// Belge paylaşma / indirme işlevi (iOS/iPad popover uyumlu).
-  Future<void> _handleShare(BuildContext context, VaultItemModel item) async {
+  Future<void> _handleShare(
+    BuildContext context,
+    WidgetRef ref,
+    VaultItemModel item,
+  ) async {
     final box = context.findRenderObject() as RenderBox?;
     final Rect? sharePositionOrigin =
         box != null ? (box.localToGlobal(Offset.zero) & box.size) : null;
@@ -87,6 +114,28 @@ class VaultDocumentsScreen extends ConsumerWidget {
 
     try {
       if (fileUrl != null && fileUrl.isNotEmpty) {
+        final storageService = ref.read(storageServiceProvider);
+        if (storageService.isManagedStorageRef(fileUrl)) {
+          final tempFile = await storageService.downloadToTempFile(fileUrl);
+          if (tempFile == null) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Belgeye erişilemedi veya yetkiniz yok.'),
+                  backgroundColor: AppColors.error,
+                ),
+              );
+            }
+            return;
+          }
+          await Share.shareXFiles(
+            [XFile(tempFile.path)],
+            text: item.title,
+            sharePositionOrigin: sharePositionOrigin,
+          );
+          return;
+        }
+
         if (fileUrl.startsWith('http://') || fileUrl.startsWith('https://')) {
           final uri = Uri.tryParse(fileUrl);
           if (uri != null) {
@@ -216,12 +265,18 @@ class VaultDocumentsScreen extends ConsumerWidget {
   ) {
     final l10n = AppLocalizations.of(context)!;
     final fileUrl = item.fileUrl;
+    final storageService = ref.read(storageServiceProvider);
+    final isManaged = storageService.isManagedStorageRef(fileUrl);
+    final lowerUrl = fileUrl?.toLowerCase() ?? '';
+    final isImageExt = lowerUrl.endsWith('.jpg') ||
+        lowerUrl.endsWith('.jpeg') ||
+        lowerUrl.endsWith('.png') ||
+        lowerUrl.endsWith('.webp');
     final isLocalImage = fileUrl != null &&
+        !isManaged &&
         !fileUrl.startsWith('http') &&
-        (fileUrl.endsWith('.jpg') ||
-            fileUrl.endsWith('.jpeg') ||
-            fileUrl.endsWith('.png') ||
-            fileUrl.endsWith('.webp'));
+        isImageExt;
+    final isManagedImage = fileUrl != null && isManaged && isImageExt;
 
     return InkWell(
       onTap: () => VaultDocumentFormBottomSheet.show(context, item: item),
@@ -240,28 +295,48 @@ class VaultDocumentsScreen extends ConsumerWidget {
             // Belge İkonu ya da Küçük Görsel Önizleme
             ClipRRect(
               borderRadius: AppRadius.borderMd,
-              child: isLocalImage
-                  ? Image.file(
-                      File(fileUrl),
+              child: isManagedImage
+                  ? AuthenticatedStorageImage(
+                      pathOrUrl: fileUrl,
                       width: 52,
                       height: 52,
                       fit: BoxFit.cover,
+                      fallback: Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryContainer.withValues(alpha: 0.4),
+                          borderRadius: AppRadius.borderMd,
+                        ),
+                        child: const Icon(
+                          Icons.image_outlined,
+                          color: AppColors.primary,
+                          size: 26,
+                        ),
+                      ),
                     )
-                  : Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryContainer.withValues(alpha: 0.4),
-                        borderRadius: AppRadius.borderMd,
-                      ),
-                      child: Icon(
-                        fileUrl != null && fileUrl.endsWith('.pdf')
-                            ? Icons.picture_as_pdf_rounded
-                            : Icons.article_outlined,
-                        color: AppColors.primary,
-                        size: 26,
-                      ),
-                    ),
+                  : isLocalImage
+                      ? Image.file(
+                          File(fileUrl),
+                          width: 52,
+                          height: 52,
+                          fit: BoxFit.cover,
+                        )
+                      : Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryContainer.withValues(alpha: 0.4),
+                            borderRadius: AppRadius.borderMd,
+                          ),
+                          child: Icon(
+                            fileUrl != null && fileUrl.endsWith('.pdf')
+                                ? Icons.picture_as_pdf_rounded
+                                : Icons.article_outlined,
+                            color: AppColors.primary,
+                            size: 26,
+                          ),
+                        ),
             ),
             const SizedBox(width: AppSpacing.md),
 
@@ -317,7 +392,7 @@ class VaultDocumentsScreen extends ConsumerWidget {
                 icon: const Icon(Icons.open_in_new_rounded, size: 20),
                 tooltip: 'Aç / Görüntüle',
                 color: colorScheme.primary,
-                onPressed: () => _handleOpenDocument(context, item),
+                onPressed: () => _handleOpenDocument(context, ref, item),
               ),
 
             // Paylaş / İndir Butonu (iOS/iPad popover uyumlu)
@@ -326,7 +401,7 @@ class VaultDocumentsScreen extends ConsumerWidget {
                 return IconButton(
                   icon: const Icon(Icons.share_rounded, size: 20),
                   tooltip: 'Paylaş / İndir',
-                  onPressed: () => _handleShare(btnContext, item),
+                  onPressed: () => _handleShare(btnContext, ref, item),
                 );
               },
             ),

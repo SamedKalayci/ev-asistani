@@ -15,6 +15,9 @@ class FamilyRepository {
   CollectionReference<Map<String, dynamic>> get _usersRef =>
       _firestoreService.usersRef;
 
+  CollectionReference<Map<String, dynamic>> get _invitesRef =>
+      _familiesRef.firestore.collection('familyInvites');
+
   // ── Stream / Real-time ────────────────────────────────────────────────────
 
   /// Aile dökümanını gerçek zamanlı dinler.
@@ -66,7 +69,15 @@ class FamilyRepository {
     // 1. families dokümanını ekle
     batch.set(familyDocRef, familyData);
 
-    // 2. users/{userId} dokümanında familyId ve role alanlarını güncelle
+    // 2. familyInvites/{inviteCode} arama dokümanını aynı atomik batch içinde oluştur
+    final inviteDocRef = _invitesRef.doc(inviteCode);
+    batch.set(inviteDocRef, {
+      'familyId': familyId,
+      'ownerId': ownerUid,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    // 3. users/{userId} dokümanında familyId ve role alanlarını güncelle
     final userDocRef = _usersRef.doc(ownerUid);
     batch.set(
       userDocRef,
@@ -102,22 +113,17 @@ class FamilyRepository {
   }) async {
     final cleanedCode = inviteCode.trim().toUpperCase();
 
-    if (cleanedCode.length != 6) {
-      throw StateError('Davet kodu 6 haneli olmalıdır.');
+    if (cleanedCode.length < 6) {
+      throw StateError('Geçersiz davet kodu.');
     }
 
-    final query = await _familiesRef
-        .where('inviteCode', isEqualTo: cleanedCode)
-        .limit(1)
-        .get();
+    final inviteDoc = await _invitesRef.doc(cleanedCode).get();
+    final inviteData = inviteDoc.data();
+    final familyId = (inviteData?['familyId'] as String?)?.trim() ?? '';
 
-    if (query.docs.isEmpty) {
+    if (!inviteDoc.exists || familyId.isEmpty) {
       throw StateError('Girdiğiniz "$cleanedCode" davet koduna ait bir ev bulunamadı.');
     }
-
-    final familyDoc = query.docs.first;
-    final familyId = familyDoc.id;
-    final familyMap = familyDoc.data();
 
     final batch = _firestoreService.batch();
 
@@ -144,6 +150,8 @@ class FamilyRepository {
 
     await batch.commit();
 
+    final familyDoc = await familyDocRef.get();
+    final familyMap = familyDoc.data() ?? <String, dynamic>{};
     return FamilyModel.fromMap(familyMap, familyId);
   }
 

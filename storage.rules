@@ -18,7 +18,7 @@ service firebase.storage {
     function isFamilyMember(familyId) {
       return signedIn() && 
              firestore.exists(/databases/(default)/documents/families/$(familyId)) &&
-             (request.auth.uid in firestore.get(/databases/(default)/documents/families/$(familyId)).data.memberUids);
+             (request.auth.uid in firestore.get(/databases/(default)/documents/families/$(familyId)).data.get('memberUids', []));
     }
 
     // Dosya boyutunun maksimum 10MB olup olmadığını doğrular (Silme işlemlerini engellememek için null kontrolü)
@@ -43,9 +43,10 @@ service firebase.storage {
 
     // ── AİLE KASA BELGELERİ & DOSYALARI (`families/{familyId}/...`) ──────────
     match /families/{familyId}/{allPaths=**} {
-      // Okuma ve Yazma: Yalnızca Firestore'daki ailenin `memberUids` listesindeki üyeler işlem yapabilir
-      // Ayrıca yüklenen her dosya için max 10MB boyut limiti uygulanır
-      allow read, write: if signedIn();
+      // Okuma, oluşturma/güncelleme (max 10MB) ve silme: Yalnızca Firestore'daki ailenin `memberUids` üyeleri
+      allow read: if isFamilyMember(familyId);
+      allow create, update: if isFamilyMember(familyId) && isValidFileSize();
+      allow delete: if isFamilyMember(familyId);
     }
   }
 }

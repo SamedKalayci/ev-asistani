@@ -8,6 +8,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/models/user_model.dart';
+import '../../../shared/widgets/authenticated_storage_image.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../providers/family_provider.dart';
 
@@ -146,14 +147,17 @@ class _ProfileEditBottomSheetState
       return Icon(Icons.person_rounded, size: size * 0.6, color: AppColors.primary);
     }
 
-    if (url.startsWith('http://') || url.startsWith('https://')) {
+    if (url.startsWith('http://') ||
+        url.startsWith('https://') ||
+        url.startsWith('users/') ||
+        url.startsWith('families/')) {
       return ClipOval(
-        child: Image.network(
-          url,
+        child: AuthenticatedStorageImage(
+          pathOrUrl: url,
           width: size,
           height: size,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => Icon(
+          fallback: Icon(
             Icons.person_rounded,
             size: size * 0.55,
             color: AppColors.primary,

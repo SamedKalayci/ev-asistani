@@ -1,5 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/firestore_service.dart';
 import '../../../shared/models/family_model.dart';
@@ -265,37 +269,70 @@ class AuthRepository {
     await _firestoreService.setUser(uid, updates, merge: true);
   }
 
-  /// Kullanıcı hesabını ve ilişkili verileri siler.
-  /// Kullanıcı ailedeki tek üye ise ilişkili aile kaydını veritabanından tamamen siler.
+  /// Kullanıcı hesabını ve kişisel verilerini sunucu tarafındaki Cloud Function üzerinden
+  /// yeniden doğrulamalı, kalıcı ve idempotent şekilde siler.
+  /// İstemci tarafında erken Firestore/Storage/Auth silme işlemi yapılmaz.
   Future<void> deleteAccount({
     required String uid,
     FamilyModel? currentFamily,
+    String? password,
   }) async {
     final user = currentUser;
     if (user == null) return;
 
-    if (currentFamily != null) {
-      if (currentFamily.memberUids.length <= 1 ||
-          (currentFamily.memberUids.length == 1 &&
-              currentFamily.memberUids.contains(uid))) {
-        // Ailedeki tek üye ise aile dökümanını sil
-        await _firestoreService.familiesRef.doc(currentFamily.id).delete();
-      } else {
-        // Birden fazla üye varsa kullanıcıyı aile listesinden çıkar
-        await _firestoreService.updateFamily(currentFamily.id, {
-          'memberUids': FieldValue.arrayRemove([uid]),
-          'memberIds': FieldValue.arrayRemove([uid]),
-        });
-      }
+    // 1. Yıkıcı işlem öncesi zorunlu yeniden kimlik doğrulama
+    await _authService.reauthenticateCurrentUser(password: password);
+
+    if (kIsWeb) {
+      throw FirebaseAuthException(
+        code: 'unsupported-platform',
+        message: 'Hesap silme şu an yalnızca mobil uygulamada desteklenmektedir.',
+      );
     }
 
-    // users/{uid} dökümanını sil
-    await _firestoreService.usersRef.doc(uid).delete();
+    // 2. Güncel ID token ile sunucu tarafı `deleteUserAccount` callable uç noktasını çağır
+    final idToken = await user.getIdToken(true);
+    final projectId = Firebase.app().options.projectId;
+    final uri = Uri.parse(
+      'https://europe-west1-$projectId.cloudfunctions.net/deleteUserAccount',
+    );
 
-    // Firebase Auth kullanıcısını sil
-    await user.delete();
+    final client = HttpClient();
+    try {
+      final request = await client.postUrl(uri);
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $idToken');
+      request.headers.contentType = ContentType.json;
+      request.write(jsonEncode({'data': <String, dynamic>{}}));
 
-    // Oturumu kapat
-    await signOut();
+      final response = await request.close();
+      final body = await response.transform(utf8.decoder).join();
+      Map<String, dynamic>? decoded;
+      try {
+        final raw = jsonDecode(body);
+        if (raw is Map<String, dynamic>) {
+          decoded = raw;
+        }
+      } catch (_) {}
+
+      final errorObj = decoded?['error'];
+      if (response.statusCode != 200 || errorObj != null) {
+        final errorMessage = errorObj is Map<String, dynamic>
+            ? (errorObj['message']?.toString() ?? 'Hesap silme başarısız oldu.')
+            : 'Hesap silme başarısız oldu (HTTP ${response.statusCode}).';
+        throw FirebaseAuthException(
+          code: errorMessage.contains('requires-recent-login')
+              ? 'requires-recent-login'
+              : 'account-deletion-failed',
+          message: errorMessage,
+        );
+      }
+    } finally {
+      client.close();
+    }
+
+    // 3. Sunucu silmeyi tamamladıktan sonra yerel oturumu temizle
+    try {
+      await signOut();
+    } catch (_) {}
   }
 }
