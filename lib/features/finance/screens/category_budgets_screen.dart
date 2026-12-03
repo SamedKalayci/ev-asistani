@@ -137,8 +137,9 @@ class _CategoryBudgetsScreenState extends ConsumerState<CategoryBudgetsScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Hata: $e')),
+          SnackBar(content: Text(l10n.errorWithDetails(e.toString()))),
         );
       }
     } finally {
@@ -170,7 +171,7 @@ class _CategoryBudgetsScreenState extends ConsumerState<CategoryBudgetsScreen> {
               AppTextField(
                 controller: nameController,
                 label: l10n.budgetCategoryName,
-                hintText: 'Örn: Tatil Fonu, Araç Bakımı...',
+                hintText: l10n.budgetNameExampleHint,
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) return l10n.pleaseEnterBudgetName;
                   return null;
@@ -181,7 +182,7 @@ class _CategoryBudgetsScreenState extends ConsumerState<CategoryBudgetsScreen> {
                 controller: limitController,
                 label: l10n.limitAmountLabel,
                 keyboardType: TextInputType.number,
-                hintText: 'Limit ($currencySymbol)',
+                hintText: l10n.limitWithCurrencyHint(currencySymbol),
                 prefixIcon: Center(
                   widthFactor: 1.0,
                   child: Text(
@@ -289,7 +290,7 @@ class _CategoryBudgetsScreenState extends ConsumerState<CategoryBudgetsScreen> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Hata: $e')),
+            SnackBar(content: Text(l10n.errorWithDetails(e.toString()))),
           );
         }
         return false;

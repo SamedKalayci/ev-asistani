@@ -174,7 +174,7 @@ class _MonthlySummaryBottomSheetState extends ConsumerState<MonthlySummaryBottom
               IconButton(
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () => Navigator.pop(context),
-                tooltip: 'Kapat',
+                tooltip: l10n.closeTooltip,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
               ),
@@ -301,10 +301,16 @@ class _MonthlySummaryBottomSheetState extends ConsumerState<MonthlySummaryBottom
             Builder(
               builder: (context) {
                 final creditCardExpense = filteredWalletExpenses
-                    .where((i) => i.type == FinanceType.expense && (i.accountName?.startsWith('Kredi Kartı') ?? false))
+                    .where((i) =>
+                        i.type == FinanceType.expense &&
+                        (i.odemeYontemi == OdemeYontemi.krediKarti ||
+                            (i.accountName?.startsWith('Kredi Kartı') ?? false)))
                     .fold(0.0, (sum, i) => sum + i.amount);
                 final cashExpense = filteredWalletExpenses
-                    .where((i) => i.type == FinanceType.expense && (i.accountName == null || !i.accountName!.startsWith('Kredi Kartı')))
+                    .where((i) =>
+                        i.type == FinanceType.expense &&
+                        i.odemeYontemi != OdemeYontemi.krediKarti &&
+                        (i.accountName == null || !i.accountName!.startsWith('Kredi Kartı')))
                     .fold(0.0, (sum, i) => sum + i.amount);
 
                 return Row(
@@ -423,7 +429,7 @@ class _MonthlySummaryBottomSheetState extends ConsumerState<MonthlySummaryBottom
                     return _buildTransactionTile(
                       context,
                       title: item.title,
-                      subtitle: item.accountName ?? "Ödeme Takvimi",
+                      subtitle: item.accountName ?? l10n.paymentSchedule,
                       amount: item.amount,
                       isIncome: item.isIncome,
                       date: item.date,

@@ -69,22 +69,44 @@ class FamilyNotifier extends AsyncNotifier<void> {
         familyName: familyName,
         ownerUid: uid,
       );
-      if (ref.read(isAdFreeProvider)) {
+      if (ref.read(entitlementStateProvider).hasPersonalEntitlement) {
         unawaited(ref.read(purchaseServiceProvider).syncServerEntitlement());
       }
       _refreshProviders();
     });
   }
 
-  /// 6 haneli davet koduyla var olan bir eve katılır.
-  Future<void> joinFamilyWithCode(String inviteCode) async {
+  /// Yalnızca aile sahibi için sunucuda geçici (15 dk, tek kullanımlık) davet kodu üretir.
+  Future<GeneratedFamilyInvite?> generateInviteCode() async {
+    final familyId = ref.read(activeFamilyIdProvider);
+    if (familyId.isEmpty) return null;
+
+    GeneratedFamilyInvite? created;
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() async {
+      await _getOrEnsureUid();
+      created = await _familyRepo.generateInviteCode(familyId: familyId);
+      ref.invalidate(currentFamilyProvider);
+    });
+    return created;
+  }
+
+  /// Sunucu tarafında tek kullanımlık 10 haneli davet kodunu doğrulayıp eve katılır.
+  Future<void> joinFamilyWithCode(
+    String inviteCode, {
+    String? familyRole,
+  }) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final uid = await _getOrEnsureUid();
       await _familyRepo.joinFamilyWithCode(
         inviteCode: inviteCode,
         userUid: uid,
+        familyRole: familyRole,
       );
+      if (ref.read(entitlementStateProvider).hasPersonalEntitlement) {
+        unawaited(ref.read(purchaseServiceProvider).syncServerEntitlement());
+      }
       _refreshProviders();
     });
   }

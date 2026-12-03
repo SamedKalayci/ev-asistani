@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../../core/utils/icon_helper.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// Dijital Ev Kasası (Vault) döküman modeli.
 class VaultItemModel {
@@ -95,6 +96,44 @@ class VaultItemModel {
       return 'Bugün Son';
     } else {
       return '$difference Gün Kaldı';
+    }
+  }
+
+  bool get isOverdue {
+    if (dueDate == null) return false;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final due = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
+    return due.difference(today).inDays < 0;
+  }
+
+  String localizedSubCategoryLabel(AppLocalizations l10n) {
+    switch (subCategory) {
+      case 'installation':
+        return l10n.vaultInstallationSubLabel;
+      case 'passwords':
+        return l10n.vaultPasswordsSubLabel;
+      case 'general':
+        return l10n.vaultGeneralSubLabel;
+      case 'wifi':
+      default:
+        return l10n.vaultWifiSubLabel;
+    }
+  }
+
+  String localizedRemainingDaysText(AppLocalizations l10n) {
+    if (dueDate == null) return l10n.noDateLabel;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final due = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
+    final difference = due.difference(today).inDays;
+
+    if (difference < 0) {
+      return l10n.daysOverdueCount(difference.abs());
+    } else if (difference == 0) {
+      return l10n.statusToday;
+    } else {
+      return l10n.daysRemainingCount(difference);
     }
   }
 

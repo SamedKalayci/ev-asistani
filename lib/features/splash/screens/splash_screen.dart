@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../router/app_router.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -45,7 +46,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             
             // ── Başlık ──────────────────────────────────────────────────────
             Text(
-              'Ev Asistanı',
+              AppLocalizations.of(context)?.appName ?? 'Ev Asistanı',
               style: AppTypography.displaySmall.copyWith(
                 color: colorScheme.onSurface,
                 fontWeight: FontWeight.bold,

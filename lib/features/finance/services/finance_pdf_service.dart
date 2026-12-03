@@ -1,16 +1,53 @@
+import 'dart:ui';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../../../l10n/app_localizations.dart';
 import '../models/finance_item_model.dart';
 
 /// 👑 PRO kullanıcılar için PDF Finans & Nakit Akış Raporu Oluşturucu Servis.
 class FinancePdfService {
+  static String _localizedCategory(FinanceCategory category, AppLocalizations l10n) {
+    switch (category) {
+      case FinanceCategory.diningOut:
+        return l10n.categoryDiningOut;
+      case FinanceCategory.kitchenGrocery:
+      case FinanceCategory.food:
+      case FinanceCategory.grocery:
+        return l10n.categoryKitchenGrocery;
+      case FinanceCategory.homeBills:
+      case FinanceCategory.home:
+      case FinanceCategory.rent:
+      case FinanceCategory.bill:
+        return l10n.categoryHomeBills;
+      case FinanceCategory.shoppingPersonal:
+      case FinanceCategory.shopping:
+      case FinanceCategory.health:
+        return l10n.categoryShoppingPersonal;
+      case FinanceCategory.transport:
+        return l10n.categoryTransport;
+      case FinanceCategory.entertainmentSubscriptions:
+      case FinanceCategory.entertainment:
+      case FinanceCategory.subscription:
+      case FinanceCategory.pet:
+        return l10n.categoryEntertainmentSubscriptions;
+      case FinanceCategory.other:
+      case FinanceCategory.general:
+        return l10n.categoryOther;
+      case FinanceCategory.walletTotal:
+        return l10n.householdWalletTab;
+    }
+  }
+
   static Future<void> generateAndPrintReport({
     required List<FinanceItemModel> items,
     required double totalIncome,
     required double totalExpenses,
     required double netCashFlow,
+    AppLocalizations? l10n,
+    String currencySymbol = '₺',
   }) async {
+    final loc = l10n ?? lookupAppLocalizations(const Locale('en'));
     final pdf = pw.Document();
 
     pdf.addPage(
@@ -26,7 +63,7 @@ class FinancePdfService {
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
                   pw.Text(
-                    'Ev Asistani - Finans ve Nakit Akis Raporu',
+                    loc.pdfReportTitle,
                     style: pw.TextStyle(
                       fontSize: 18,
                       fontWeight: pw.FontWeight.bold,
@@ -53,24 +90,24 @@ class FinancePdfService {
                 children: [
                   pw.Column(
                     children: [
-                      pw.Text('Toplam Gelir', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                      pw.Text(loc.totalIncome, style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
                       pw.SizedBox(height: 4),
-                      pw.Text('+TL ${totalIncome.toStringAsFixed(0)}', style: const pw.TextStyle(color: PdfColors.green700)),
+                      pw.Text('+$currencySymbol ${totalIncome.toStringAsFixed(0)}', style: const pw.TextStyle(color: PdfColors.green700)),
                     ],
                   ),
                   pw.Column(
                     children: [
-                      pw.Text('Toplam Gider', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                      pw.Text(loc.totalExpense, style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
                       pw.SizedBox(height: 4),
-                      pw.Text('-TL ${totalExpenses.toStringAsFixed(0)}', style: const pw.TextStyle(color: PdfColors.red700)),
+                      pw.Text('-$currencySymbol ${totalExpenses.toStringAsFixed(0)}', style: const pw.TextStyle(color: PdfColors.red700)),
                     ],
                   ),
                   pw.Column(
                     children: [
-                      pw.Text('Net Serbest Bütce', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                      pw.Text(loc.monthlyFreeBudget, style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
                       pw.SizedBox(height: 4),
                       pw.Text(
-                        'TL ${netCashFlow.toStringAsFixed(0)}',
+                        '$currencySymbol ${netCashFlow.toStringAsFixed(0)}',
                         style: pw.TextStyle(
                           fontWeight: pw.FontWeight.bold,
                           color: netCashFlow >= 0 ? PdfColors.green800 : PdfColors.red800,
@@ -85,20 +122,27 @@ class FinancePdfService {
 
             // Detay Tablosu
             pw.Text(
-              'Islem Detaylari (${items.length} Kalem)',
+              loc.pdfTransactionDetailsHeader(items.length),
               style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
             ),
             pw.SizedBox(height: 8),
 
             pw.TableHelper.fromTextArray(
-              headers: ['Islem Basligi', 'Tur', 'Kategori', 'Tutar', 'Durum', 'Tarih'],
+              headers: [
+                loc.pdfColTitle,
+                loc.pdfColType,
+                loc.pdfColCategory,
+                loc.pdfColAmount,
+                loc.pdfColStatus,
+                loc.pdfColDate,
+              ],
               data: items.map((item) {
                 return [
                   item.title,
-                  item.type == FinanceType.income ? 'Gelir' : 'Gider',
-                  item.category.label,
-                  'TL ${item.amount.toStringAsFixed(0)}',
-                  item.isPaid ? 'Odendi' : 'Bekliyor',
+                  item.type == FinanceType.income ? loc.incomeLabel : loc.expenseLabel,
+                  _localizedCategory(item.category, loc),
+                  '$currencySymbol ${item.amount.toStringAsFixed(0)}',
+                  item.isPaid ? loc.pdfStatusPaid : loc.pdfStatusPending,
                   item.formattedDueDate,
                 ];
               }).toList(),
@@ -121,7 +165,7 @@ class FinancePdfService {
 
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'Ev_Asistani_Finans_Raporu.pdf',
+      name: loc.pdfReportFileName,
     );
   }
 }

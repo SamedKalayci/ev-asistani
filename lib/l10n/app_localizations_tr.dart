@@ -1411,4 +1411,1191 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboardingChip4B => 'Anlık Senkronize';
+
+  @override
+  String errorWithDetails(Object error) {
+    return 'Hata: $error';
+  }
+
+  @override
+  String operationErrorWithDetails(Object error) {
+    return 'İşlem sırasında hata oluştu: $error';
+  }
+
+  @override
+  String get closeTooltip => 'Kapat';
+
+  @override
+  String get editTooltip => 'Düzenle';
+
+  @override
+  String get removeTooltip => 'Kaldır';
+
+  @override
+  String get viewLabel => 'Görüntüle';
+
+  @override
+  String get changeLabel => 'Değiştir';
+
+  @override
+  String get requiredField => 'Gerekli';
+
+  @override
+  String get optionalParen => '(İsteğe bağlı)';
+
+  @override
+  String get okBtn => 'Tamam';
+
+  @override
+  String get understoodBtn => 'Anladım';
+
+  @override
+  String get searchHint => 'Ara...';
+
+  @override
+  String get linkCouldNotOpen => 'Bağlantı açılamadı.';
+
+  @override
+  String get permissionRequiredTitle => 'İzin Gerekli';
+
+  @override
+  String get goToSettings => 'Ayarlara Git';
+
+  @override
+  String get cameraPermissionRequiredDesc =>
+      'Fotoğraf çekebilmek için kamera izni gereklidir. Lütfen Ayarlar\'dan kamera iznini etkinleştirin.';
+
+  @override
+  String get galleryPermissionRequiredDesc =>
+      'Galeriye erişim izni gereklidir. Lütfen Ayarlar\'dan Fotoğraflar iznini etkinleştirin.';
+
+  @override
+  String get cameraPermissionDeniedDesc =>
+      'Fotoğraf çekebilmek için kamera izni kalıcı olarak reddedilmiş. Lütfen ayarlardan izin verin.';
+
+  @override
+  String get galleryPermissionDeniedDesc =>
+      'Galeriye erişim izni kalıcı olarak reddedilmiş. Lütfen ayarlardan izin verin.';
+
+  @override
+  String imagePickError(Object error) {
+    return 'Görsel seçilirken hata oluştu: $error';
+  }
+
+  @override
+  String filePickError(Object error) {
+    return 'Dosya seçilirken hata oluştu: $error';
+  }
+
+  @override
+  String get cameraOption => '📸 Kamera';
+
+  @override
+  String get galleryOption => '🖼️ Galeri';
+
+  @override
+  String get pdfDocumentOption => '📄 PDF / Belge';
+
+  @override
+  String get noDateLabel => 'Tarih Yok';
+
+  @override
+  String daysOverdueCount(int count) {
+    return '$count Gün Geçti';
+  }
+
+  @override
+  String daysRemainingCount(int count) {
+    return '$count Gün Kaldı';
+  }
+
+  @override
+  String get editProfileHomeTitle => 'Profil ve Ev Bilgilerini Düzenle';
+
+  @override
+  String get userAndHomeInfoSection => 'KULLANICI VE EV BİLGİLERİ';
+
+  @override
+  String get nameNicknameLabel => 'Adınız / Takma Adınız';
+
+  @override
+  String get nameExampleHint => 'Örn: Ahmet Yılmaz';
+
+  @override
+  String get familyRoleLabel => 'Aile İçi Rolünüz';
+
+  @override
+  String get familyRoleHint => 'Örn: Ev Sahibi, Anne, Baba, Ağabey...';
+
+  @override
+  String get avatarOptionsSection => 'AVATAR SEÇENEKLERİ';
+
+  @override
+  String get saveProfileBtn => 'Profil Bilgilerini Kaydet';
+
+  @override
+  String get enterValidNameWarning => 'Lütfen geçerli bir isim girin.';
+
+  @override
+  String get profileUpdatedToast => 'Profil bilgileriniz güncellendi!';
+
+  @override
+  String get deleteAccountSubNotice =>
+      'Not: Hesabınızı silmek aktif App Store / Google Play aboneliklerinizi iptal etmez.';
+
+  @override
+  String get currentPasswordLabel => 'Mevcut Parolanız';
+
+  @override
+  String accountDeleteFailed(Object error) {
+    return 'Hesap silinemedi: $error';
+  }
+
+  @override
+  String inviteCodeCopiedToast(String code) {
+    return 'Davet kodu ($code) panoya kopyalandı! 📋';
+  }
+
+  @override
+  String get joinFamilyTitle => 'Davet Kodu İle Aileye Katıl';
+
+  @override
+  String get joinFamilyDesc =>
+      'Aile üyenizin sizinle paylaştığı davet kodunu girin.';
+
+  @override
+  String get inviteCodeRequired => 'Davet kodu zorunludur.';
+
+  @override
+  String get inviteCodeInvalid => 'Geçerli bir davet kodu girin.';
+
+  @override
+  String get inviteCodeExampleHint => 'Örn: AB12CD34EF';
+
+  @override
+  String get joinBtn => 'Katıl';
+
+  @override
+  String get joinedFamilyToast => 'Aileye başarıyla katıldınız! 🎉';
+
+  @override
+  String get noPurchasesToRestore =>
+      'Geri yüklenecek etkin bir satın alma bulunamadı.';
+
+  @override
+  String restoreError(Object error) {
+    return 'Geri yükleme hatası: $error';
+  }
+
+  @override
+  String get permissionRequiredAuthTitle => 'Yetki Gerekli 🔐';
+
+  @override
+  String get manageMembersOwnerOnlyDesc =>
+      'Aile üyelerini yönetme ve gruptan çıkarma yetkisi sadece ev sahibine (aile kurucusuna) aittir.';
+
+  @override
+  String get manageMembersTitle => 'Aile Üyelerini Yönet 👥';
+
+  @override
+  String get manageMembersSubtitle =>
+      'Ev grubunuzdan çıkarmak istediğiniz üyenin yanındaki sil butonuna dokunabilirsiniz.';
+
+  @override
+  String get noOtherMembersDesc => 'Ev grubunuzda henüz başka üye bulunmuyor.';
+
+  @override
+  String get removeFromFamilyTooltip => 'Aileden Çıkar';
+
+  @override
+  String get removeMemberConfirmTitle => 'Üyeyi Aileden Çıkar';
+
+  @override
+  String removeMemberConfirmDesc(String name) {
+    return '$name kişisini ev grubunuzdan çıkarmak istediğinizden emin misiniz?';
+  }
+
+  @override
+  String get confirmRemoveMemberBtn => 'Evet, Çıkar';
+
+  @override
+  String memberRemovedToast(String name) {
+    return '👋 $name aileden çıkarıldı.';
+  }
+
+  @override
+  String removeMemberError(Object error) {
+    return 'Üye çıkarılırken hata oluştu: $error';
+  }
+
+  @override
+  String get googleLinkedToast => '🎉 Hesabınız başarıyla Google ile bağlandı!';
+
+  @override
+  String get appleLinkedToast => '🎉 Hesabınız başarıyla Apple ile bağlandı!';
+
+  @override
+  String linkError(Object error) {
+    return 'Bağlama hatası: $error';
+  }
+
+  @override
+  String get invalidEmailShort => 'Geçersiz e-posta';
+
+  @override
+  String get passwordMinHint => 'Parola (En az 6 karakter)';
+
+  @override
+  String get linkBtn => 'Bağla';
+
+  @override
+  String get emailVerificationTitle => 'E-posta Doğrulama';
+
+  @override
+  String get emailVerificationSentBody =>
+      'E-posta adresinize onay linki gönderildi. Bağlantıya tıklayıp e-postanızı onayladıktan sonra e-posta ile giriş yapabilirsiniz.';
+
+  @override
+  String get selectDebtOrCreditWarning =>
+      'Lütfen Alacak veya Borç durumunu seçin.';
+
+  @override
+  String get deleteAccountTitle => 'Hesabı Sil';
+
+  @override
+  String deleteAccountItemConfirm(String title) {
+    return '\"$title\" hesabını silmek istediğinize emin misiniz?';
+  }
+
+  @override
+  String get editAccountTitle => 'Hesabı Düzenle';
+
+  @override
+  String get addNewAccountTitle => 'Yeni Hesap Ekle';
+
+  @override
+  String get accountTypeLabel => 'Hesap Türü';
+
+  @override
+  String get accountNameLabel => 'Hesap Adı (örn: Cüzdan, Ahmet Amca)';
+
+  @override
+  String get balanceAmountLabel => 'Bakiye / Tutar';
+
+  @override
+  String get bankNameOptionalLabel => 'Banka Adı (Opsiyonel)';
+
+  @override
+  String get limitLabel => 'Limit';
+
+  @override
+  String get cutoffDayLabel => 'Kesim Günü (örn: 29)';
+
+  @override
+  String get personTypeLabel => 'Kişi Türü';
+
+  @override
+  String get creditorOption => 'Alacaklıyım';
+
+  @override
+  String get debtorOption => 'Borçluyum';
+
+  @override
+  String get updateAccountBtn => 'Hesabı Güncelle';
+
+  @override
+  String get saveAccountBtn => 'Hesabı Kaydet';
+
+  @override
+  String get accountPaymentMethodLabel => 'Hesap / Ödeme Yöntemi';
+
+  @override
+  String get unspecifiedOption => 'Belirtilmemiş';
+
+  @override
+  String get autoInstallmentPayments => 'Otomatik Taksit Ödemeleri';
+
+  @override
+  String get quickExpenseCardSubtitle =>
+      'Hızlı Gider\'den girilen kredi kartı harcamaları';
+
+  @override
+  String get singlePaymentCreditCard => 'Peşin • Kredi Kartı';
+
+  @override
+  String get ccShortBadge => 'KK';
+
+  @override
+  String get spentOnCardThisMonth => 'Bu Ay Kredi Kartıyla Harcanan';
+
+  @override
+  String get nextMonthStatementNote => 'Gelecek ay ekstrene yansıyacak';
+
+  @override
+  String get deleteInstallmentTitle => 'Taksit Silinsin mi?';
+
+  @override
+  String deleteInstallmentDesc(int count) {
+    return 'Bu harcama $count taksitli. Tüm $count taksit kaydı silinecek. Onaylıyor musunuz?';
+  }
+
+  @override
+  String get deleteAllBtn => 'Hepsini Sil';
+
+  @override
+  String installmentsDeletedToast(String title, int count) {
+    return '$title - $count taksit silindi.';
+  }
+
+  @override
+  String get familyOrUserMissingError =>
+      'Hata: Aile veya kullanıcı bilgisi bulunamadı.';
+
+  @override
+  String get creditCardNoFreeBudgetNote =>
+      'Kredi kartı harcamaları serbest bütçenizi etkilemez.';
+
+  @override
+  String get installmentCountLabel => 'Taksit Sayısı';
+
+  @override
+  String get singlePaymentLabel => 'Peşin';
+
+  @override
+  String installmentsCountOption(int count) {
+    return '$count Taksit';
+  }
+
+  @override
+  String get perMonthUnit => 'ay';
+
+  @override
+  String get cardNoteOptionalLabel => 'Kart Notu (opsiyonel)';
+
+  @override
+  String get recurringPaymentTitle => 'Tekrarlayan Ödeme';
+
+  @override
+  String get applyChangeHowDesc => 'Bu değişiklik nasıl uygulansın?';
+
+  @override
+  String get onlyThisRecordBtn => 'Sadece Bu Kaydı';
+
+  @override
+  String get allFutureRecurrencesBtn => 'Gelecek Tüm Tekrarları';
+
+  @override
+  String get deleteRecurringTitle => 'Tekrarlayan Kaydı Sil';
+
+  @override
+  String deleteRecurringDesc(String title) {
+    return '\"$title\" ödeme kaydı silinecek. Nasıl uygulamak istersiniz?';
+  }
+
+  @override
+  String get deleteAllFutureRecurrencesBtn => 'Gelecek Tüm Tekrarları Sil';
+
+  @override
+  String get deletePaymentRecordTitle => 'Ödeme Kaydını Sil';
+
+  @override
+  String deletePaymentRecordDesc(String title) {
+    return '\"$title\" kaydını silmek istediğinize emin misiniz?';
+  }
+
+  @override
+  String get markAsCollected => 'Tahsil Edildi Olarak İşaretle';
+
+  @override
+  String get repeatMonthlyNotice =>
+      'Seçilen tarihten itibaren her ay otomatik eklenir.';
+
+  @override
+  String get durationMonthsLabel => 'Kaç Ay Sürecek?';
+
+  @override
+  String monthsCountOption(int count) {
+    return '$count Ay';
+  }
+
+  @override
+  String get months12Option => '12 Ay (1 Yıl)';
+
+  @override
+  String get months24MaxOption => '24 Ay (2 Yıl - Maks)';
+
+  @override
+  String get budgetNameExampleHint => 'Örn: Tatil Fonu, Araç Bakımı...';
+
+  @override
+  String limitWithCurrencyHint(String symbol) {
+    return 'Limit ($symbol)';
+  }
+
+  @override
+  String get warrantyStatusExpired => 'Süresi Doldu';
+
+  @override
+  String get warrantyStatusUpcoming => 'Yaklaşıyor';
+
+  @override
+  String get warrantyStatusActive => 'Aktif';
+
+  @override
+  String yearsMonthsLeft(int years, int months) {
+    return '$years Yıl, $months Ay Kaldı';
+  }
+
+  @override
+  String yearsLeft(int years) {
+    return '$years Yıl Kaldı';
+  }
+
+  @override
+  String monthsDaysLeft(int months, int days) {
+    return '$months Ay, $days Gün Kaldı';
+  }
+
+  @override
+  String monthsLeft(int months) {
+    return '$months Ay Kaldı';
+  }
+
+  @override
+  String warrantyFilterAll(int count) {
+    return 'Tümü ($count)';
+  }
+
+  @override
+  String warrantyFilterActive(int count) {
+    return 'Aktif ($count)';
+  }
+
+  @override
+  String warrantyFilterUpcoming(int count) {
+    return 'Yaklaşanlar ($count)';
+  }
+
+  @override
+  String warrantyFilterExpired(int count) {
+    return 'Süresi Dolanlar ($count)';
+  }
+
+  @override
+  String get warrantiesLoadError => 'Garanti kayıtları yüklenemedi.';
+
+  @override
+  String get invoiceAvailable => 'Fatura Mevcut';
+
+  @override
+  String get noInvoice => 'Fatura Yok';
+
+  @override
+  String get openInvoice => 'Faturayı Aç';
+
+  @override
+  String get purchaseDateUpper => 'ALIŞ TARİHİ';
+
+  @override
+  String get warrantyEndUpper => 'GARANTİ BİTİŞ';
+
+  @override
+  String get iconKitchen => 'Buzdolabı/Mutfak';
+
+  @override
+  String get iconAppliances => 'Beyaz Eşya';
+
+  @override
+  String get iconVacuum => 'Süpürge';
+
+  @override
+  String get iconSmallAppliance => 'Küçük Ev Aleti';
+
+  @override
+  String get iconOther => 'Diğer';
+
+  @override
+  String get iconBeverage => 'İçecek';
+
+  @override
+  String get iconDairy => 'Süt Ürünleri';
+
+  @override
+  String get iconPreparedFood => 'Hazır Yemek';
+
+  @override
+  String get iconProcessed => 'İşlenmiş';
+
+  @override
+  String get noFileOrLinkError =>
+      'Görüntülenecek dosya veya bağlantı bulunamadı.';
+
+  @override
+  String get documentAccessError => 'Belgeye erişilemedi veya yetkiniz yok.';
+
+  @override
+  String get invoiceLinkOpenError => 'Fatura / Belge bağlantısı açılamadı.';
+
+  @override
+  String get localFileMissingError =>
+      'Cihazdaki dosya bulunamadı veya silinmiş.';
+
+  @override
+  String fileOpenError(Object error) {
+    return 'Dosya açılırken hata oluştu: $error';
+  }
+
+  @override
+  String get selectInvoiceOrDocTitle => 'Fatura / Belge Görseli Seç';
+
+  @override
+  String get takePhotoOption => '📸 Kamera ile Çek';
+
+  @override
+  String get chooseFromGalleryOption => '🖼️ Galeriden Seç';
+
+  @override
+  String get selectPdfDocOption => '📄 PDF / Belge Seç';
+
+  @override
+  String get invoiceDocumentLabel => 'Fatura / Belge';
+
+  @override
+  String get invoiceDocumentDefault => 'Fatura Belgesi';
+
+  @override
+  String deleteExpiredConfirmDesc(int count) {
+    return 'Süresi dolmuş $count ürünü kalıcı olarak silmek istediğinizden emin misiniz?';
+  }
+
+  @override
+  String get dataLoadError => 'Veriler yüklenemedi.';
+
+  @override
+  String addedToShoppingListToast(String title) {
+    return '\"$title\" alışveriş listesine eklendi.';
+  }
+
+  @override
+  String get fridgeDefaultLocation => 'Buzdolabı';
+
+  @override
+  String get generalDefaultBrand => 'Genel';
+
+  @override
+  String get storeDefaultName => 'Mağaza';
+
+  @override
+  String get oneUnitLabel => '1 Adet';
+
+  @override
+  String daysOverdueShort(int count) {
+    return '$count Günü Geçti';
+  }
+
+  @override
+  String get todayExclamation => 'Bugün!';
+
+  @override
+  String get periodicMaintenanceTwoLines => 'Periyodik Bakım\nTakibi';
+
+  @override
+  String get emailVerifiedSuccessToast =>
+      'E-posta adresiniz başarıyla doğrulandı! 🎉';
+
+  @override
+  String get emailNotVerifiedYetToast =>
+      'E-posta henüz doğrulanmamış. Lütfen gelen kutunuzu veya spam klasörünüzü kontrol edin.';
+
+  @override
+  String verificationCheckError(Object error) {
+    return 'Kontrol sırasında hata oluştu: $error';
+  }
+
+  @override
+  String get verificationResentToast =>
+      'Doğrulama e-postası tekrar gönderildi! 📧 Gelen kutunuzu kontrol edin.';
+
+  @override
+  String get emailSendFailed => 'E-posta gönderilemedi.';
+
+  @override
+  String get tooManyRequestsError =>
+      'Çok fazla istek atıldı. Lütfen biraz bekleyip tekrar deneyin.';
+
+  @override
+  String get verifyEmailTitle => 'E-posta Adresinizi Doğrulayın';
+
+  @override
+  String verifyEmailSentTo(String email) {
+    return '$email adresine bir doğrulama bağlantısı gönderdik.';
+  }
+
+  @override
+  String get verifyEmailSentGeneric =>
+      'Hesabınıza bir doğrulama bağlantısı gönderdik.';
+
+  @override
+  String get verifyEmailInstruction =>
+      'Lütfen e-postanızdaki bağlantıya tıklayarak hesabınızı onaylayın.';
+
+  @override
+  String get iveVerifiedCheckBtn => 'Doğruladım / Kontrol Et';
+
+  @override
+  String get sendingLabel => 'Gönderiliyor...';
+
+  @override
+  String get resendEmailBtn => 'Tekrar Mail Gönder';
+
+  @override
+  String get backToLoginBtn => 'Farklı Hesap / Giriş Ekranına Dön';
+
+  @override
+  String get registerNameHint => 'Ahmet Yılmaz';
+
+  @override
+  String get registerPasswordHint => 'En az 6 karakter';
+
+  @override
+  String get paywallOfferingsNull =>
+      'Abonelik paketleri yüklenemedi. Lütfen bağlantınızı kontrol edip tekrar deneyin.';
+
+  @override
+  String get paywallNoCurrentOffering =>
+      'Aktif bir abonelik paketi bulunamadı.';
+
+  @override
+  String get paywallMissingPackages =>
+      'Yıllık veya aylık paket bilgisi alınamadı.';
+
+  @override
+  String paywallPackageError(String details) {
+    return 'Paket hatası: $details';
+  }
+
+  @override
+  String paymentFailedError(Object error) {
+    return 'Ödeme gerçekleştirilemedi: $error';
+  }
+
+  @override
+  String restoreFailedError(Object error) {
+    return 'Geri yükleme işlemi başarısız: $error';
+  }
+
+  @override
+  String get defaultAnnualPrice => '₺249.99 / Yıl';
+
+  @override
+  String get defaultMonthlyPrice => '₺29.99 / Ay';
+
+  @override
+  String get vaultPasswordsSubLabel => '🔑 Şifre & Kodlar';
+
+  @override
+  String get vaultWifiSubLabel => '📶 Wi-Fi & Ağ';
+
+  @override
+  String get vaultInstallationSubLabel => '⚡ Tesisat & Abonelik';
+
+  @override
+  String get vaultGeneralSubLabel => 'ℹ️ Genel Ev Bilgisi';
+
+  @override
+  String get contactUpdatedToast => 'Numara güncellendi! ✅';
+
+  @override
+  String get contactAddedToast => 'Yeni numara eklendi! ✅';
+
+  @override
+  String callFailedCopiedToast(String phone) {
+    return 'Arama başlatılamadı, telefon kopyalandı! 📋 ($phone)';
+  }
+
+  @override
+  String phoneCopiedToast(String phone) {
+    return 'Telefon kopyalandı: $phone';
+  }
+
+  @override
+  String contactCopiedToast(String phone) {
+    return 'Numara kopyalandı! 📋 ($phone)';
+  }
+
+  @override
+  String get docNoFileAttached => 'Bu belgeye ait ekli bir dosya bulunmuyor.';
+
+  @override
+  String docOpenError(Object error) {
+    return 'Belge açılırken hata oluştu: $error';
+  }
+
+  @override
+  String get docCopiedToast => 'Belge bilgileri panoya kopyalandı! 📋';
+
+  @override
+  String get openViewTooltip => 'Aç / Görüntüle';
+
+  @override
+  String get shareDownloadTooltip => 'Paylaş / İndir';
+
+  @override
+  String get existingFileLabel => 'Mevcut dosya';
+
+  @override
+  String get valuePrefix => 'Değer: ';
+
+  @override
+  String infoCopiedToast(String value) {
+    return 'Bilgi kopyalandı! 📋 ($value)';
+  }
+
+  @override
+  String get maintenanceNameRequired => 'Bakım adı zorunludur.';
+
+  @override
+  String get maintenanceAddedToast => 'Bakım görevi eklendi! 🛠️';
+
+  @override
+  String get recipesTitle => 'Yemek Tarifleri';
+
+  @override
+  String get recipesSubtitle =>
+      'Ailenizin tariflerini saklayın, tek tıkla malzemeleri alışveriş listesine aktarın.';
+
+  @override
+  String get addRecipeBtn => 'Tarif Ekle';
+
+  @override
+  String get recipesLoadError => 'Tarifler yüklenemedi.';
+
+  @override
+  String get searchRecipeHint => 'Tarif veya malzeme ara...';
+
+  @override
+  String get noRecipesYetTitle => 'Henüz Tarif Eklenmedi';
+
+  @override
+  String get noRecipesFoundTitle => 'Tarif Bulunamadı';
+
+  @override
+  String get addFirstRecipeDesc =>
+      'İlk aile tarifinizi eklemek için \"Tarif Ekle\" butonuna dokunun.';
+
+  @override
+  String get selectAtLeastOneIngredient =>
+      'Lütfen alışveriş listesine eklenecek en az bir malzeme seçin.';
+
+  @override
+  String ingredientsAddedToShoppingToast(int count) {
+    return '$count malzeme Alışveriş Listesine eklendi! 🛒';
+  }
+
+  @override
+  String get deleteRecipeTitle => 'Tarifi Sil';
+
+  @override
+  String deleteRecipeConfirm(String title) {
+    return '\"$title\" tarifini silmek istediğinize emin misiniz?';
+  }
+
+  @override
+  String recipeFetchError(Object error) {
+    return 'Tarif bilgisi alınamadı: $error';
+  }
+
+  @override
+  String get recipeNotFound => 'Tarif bulunamadı.';
+
+  @override
+  String ingredientsCountHeader(int count) {
+    return 'Malzemeler ($count)';
+  }
+
+  @override
+  String get deselectAll => 'Seçimleri Kaldır';
+
+  @override
+  String get selectAll => 'Tümünü Seç';
+
+  @override
+  String get addIngredientsToShoppingBtn =>
+      'Malzemeleri Alışveriş Listesine Ekle';
+
+  @override
+  String get preparationHeader => 'Hazırlanışı';
+
+  @override
+  String get noStepsAdded => 'Hazırlanış adımları eklenmemiş.';
+
+  @override
+  String get prepLabel => 'Hazırlama';
+
+  @override
+  String get cookLabel => 'Pişirme';
+
+  @override
+  String get servingsLabel => 'Porsiyon';
+
+  @override
+  String get minutesShort => 'dk';
+
+  @override
+  String servingsUnit(int count) {
+    return '$count Kişi';
+  }
+
+  @override
+  String servingsCardUnit(int count) {
+    return '$count Kişilik';
+  }
+
+  @override
+  String ingredientsCardUnit(int count) {
+    return '$count Malzeme';
+  }
+
+  @override
+  String get addAtLeastOneIngredient => 'Lütfen en az bir malzeme ekleyin.';
+
+  @override
+  String get editRecipeTitle => 'Tarifi Düzenle';
+
+  @override
+  String get newRecipeTitle => 'Yeni Tarif Ekle';
+
+  @override
+  String get recipeNameLabel => 'Tarif Adı';
+
+  @override
+  String get recipeNameHint => 'Örn: Mercimek Çorbası, Karnıyarık...';
+
+  @override
+  String get recipeNameRequired => 'Tarif adı zorunludur.';
+
+  @override
+  String get recipeDescOptional => 'Açıklama (İsteğe Bağlı)';
+
+  @override
+  String get recipeDescHint => 'Kısa bilgi...';
+
+  @override
+  String get prepTimeMinLabel => 'Hazırlama (dk)';
+
+  @override
+  String get cookTimeMinLabel => 'Pişirme (dk)';
+
+  @override
+  String get imageUrlOptionalLabel => 'Görsel URL (İsteğe Bağlı)';
+
+  @override
+  String get ingredientsLabel => 'Malzemeler';
+
+  @override
+  String get addIngredientBtn => 'Malzeme Ekle';
+
+  @override
+  String get ingredientNameHint => 'Malzeme adı (örn: Un)';
+
+  @override
+  String get ingredientAmountHint => 'Miktar (örn: 2)';
+
+  @override
+  String get ingredientUnitHint => 'Birim (su bardağı)';
+
+  @override
+  String get preparationStepsHeader => 'Hazırlanış Adımları';
+
+  @override
+  String get addStepBtn => 'Adım Ekle';
+
+  @override
+  String stepDescHint(int step) {
+    return '$step. Adım açıklaması...';
+  }
+
+  @override
+  String get createRecipeBtn => 'Tarifi Oluştur';
+
+  @override
+  String get recipeCatMain => 'Ana Yemek';
+
+  @override
+  String get recipeCatSoup => 'Çorba';
+
+  @override
+  String get recipeCatDessert => 'Tatlı';
+
+  @override
+  String get recipeCatSalad => 'Salata';
+
+  @override
+  String get recipeCatBreakfast => 'Kahvaltılık';
+
+  @override
+  String get recipeCatPastry => 'Hamur İşi';
+
+  @override
+  String get recipeCatSnack => 'Atıştırmalık';
+
+  @override
+  String get shoppingListLoadError => 'Liste yüklenemedi.';
+
+  @override
+  String installmentsProgress(int current, int total) {
+    return '$current. taksit / $total taksit';
+  }
+
+  @override
+  String savedInstallmentsToast(int count) {
+    return '$count taksit olarak kaydedildi!';
+  }
+
+  @override
+  String monthlyInstallmentBreakdown(
+    int count,
+    String amount,
+    String currency,
+  ) {
+    return '$count × $amount $currency / ay';
+  }
+
+  @override
+  String pdfTransactionDetailsHeader(int count) {
+    return 'İşlem Detayları ($count Kalem)';
+  }
+
+  @override
+  String notifExpExpiredBody(String title, String location) {
+    return '$title ürününün son kullanma tarihi bugün doluyor! ($location)';
+  }
+
+  @override
+  String notifExpSoonBody(String title, int days, String location) {
+    return '$title ürününün son kullanma tarihine $days gün kaldı. ($location)';
+  }
+
+  @override
+  String notifWarrantyExpiredBody(String name, String brand) {
+    return '$name ($brand) ürününün garantisi bugün doluyor!';
+  }
+
+  @override
+  String notifWarrantySoonBody(String name, String brand, int days) {
+    return '$name ($brand) ürününün garantisinin bitmesine $days gün kaldı.';
+  }
+
+  @override
+  String notifMaintenanceTodayBody(String title) {
+    return '$title için bakım günü bugün!';
+  }
+
+  @override
+  String notifMaintenanceSoonBody(String title, int days) {
+    return '$title periyodik bakıma $days gün kaldı.';
+  }
+
+  @override
+  String inviteCodeNotFoundError(String code) {
+    return 'Girdiğiniz \"$code\" davet koduna ait bir ev bulunamadı.';
+  }
+
+  @override
+  String get expenseAddedToast => 'Harcama eklendi!';
+
+  @override
+  String get cardNoteHint => 'Örn: Bonus, World, QNB...';
+
+  @override
+  String get pdfReportTitle => 'Ev Asistanı - Finans ve Nakit Akış Raporu';
+
+  @override
+  String get pdfColTitle => 'İşlem Başlığı';
+
+  @override
+  String get pdfColType => 'Tür';
+
+  @override
+  String get pdfColCategory => 'Kategori';
+
+  @override
+  String get pdfColAmount => 'Tutar';
+
+  @override
+  String get pdfColStatus => 'Durum';
+
+  @override
+  String get pdfColDate => 'Tarih';
+
+  @override
+  String get pdfStatusPaid => 'Ödendi';
+
+  @override
+  String get pdfStatusPending => 'Bekliyor';
+
+  @override
+  String get pdfReportFileName => 'Ev_Asistani_Finans_Raporu.pdf';
+
+  @override
+  String get incomeLabel => 'Gelir';
+
+  @override
+  String get expenseLabel => 'Gider';
+
+  @override
+  String get homeFallbackTitle => 'Evim';
+
+  @override
+  String get proCashFlowBannerTitle =>
+      'Serbest Nakit Akışını Görmek İçin PRO\'ya Geç';
+
+  @override
+  String get proCashFlowBannerSubtitle =>
+      'Aylık net nakit akışınızı ve kullanılabilir bütçenizi anlık grafiklerle takip edin.';
+
+  @override
+  String get notifExpirationChannelName => 'Son Kullanma Tarihi Uyarıları';
+
+  @override
+  String get notifExpirationChannelDesc =>
+      'Son kullanma tarihi yaklaşan ürünler için zamanlanmış uyarılar.';
+
+  @override
+  String get notifWarrantyChannelName => 'Garanti Bitiş Uyarıları';
+
+  @override
+  String get notifWarrantyChannelDesc =>
+      'Garanti süresi dolmak üzere olan ürünler için zamanlanmış uyarılar.';
+
+  @override
+  String get notifMaintenanceChannelName => 'Periyodik Bakım Uyarıları';
+
+  @override
+  String get notifMaintenanceChannelDesc =>
+      'Yaklaşan periyodik bakımlar için zamanlanmış uyarılar.';
+
+  @override
+  String get notifExpExpiredTitle => '⚠️ Son Kullanma Tarihi Doldu!';
+
+  @override
+  String get notifExpSoonTitle => '⏳ SKT Yaklaşıyor!';
+
+  @override
+  String get notifWarrantyExpiredTitle => '⚠️ Garanti Süresi Bitti!';
+
+  @override
+  String get notifWarrantySoonTitle => '🛡️ Garanti Bitişi Yaklaşıyor!';
+
+  @override
+  String get notifMaintenanceTitle => '🛠️ Periyodik Bakım Hatırlatıcısı';
+
+  @override
+  String get roleOwnerLabel => 'Ev Sahibi';
+
+  @override
+  String get roleAdminLabel => 'Yönetici';
+
+  @override
+  String get roleMemberLabel => 'Üye';
+
+  @override
+  String get emailNotVerifiedSignInError =>
+      'Lütfen önce e-posta adresinize gönderilen onay bağlantısına tıklayın.';
+
+  @override
+  String get invalidInviteCodeError => 'Geçersiz davet kodu.';
+
+  @override
+  String get iconPhone => 'Telefon';
+
+  @override
+  String get iconAc => 'Klima';
+
+  @override
+  String get iconCamera => 'Kamera';
+
+  @override
+  String get iconAudio => 'Ses Sistemi';
+
+  @override
+  String get iconWatch => 'Saat/Wearable';
+
+  @override
+  String get iconMeat => 'Et';
+
+  @override
+  String get iconEgg => 'Yumurta';
+
+  @override
+  String get iconSauce => 'Sos';
+
+  @override
+  String get iconVegetable => 'Sebze';
+
+  @override
+  String get iconBread => 'Ekmek';
+
+  @override
+  String get iconCheese => 'Peynir';
+
+  @override
+  String get iconFruit => 'Meyve';
+
+  @override
+  String get generateNewInviteCode => 'Yeni Davet Kodu Oluştur';
+
+  @override
+  String get copyInviteCode => 'Davet Kodunu Kopyala';
+
+  @override
+  String inviteCodeExpiresIn(String time) {
+    return 'Kalan süre: $time';
+  }
+
+  @override
+  String get inviteCodeExpiredLabel => 'Davet kodunun süresi doldu';
+
+  @override
+  String get noActiveInviteCode =>
+      'Henüz aktif davet kodu yok. 15 dakika geçerli tek kullanımlık kod oluşturun.';
+
+  @override
+  String get inviteCodeSingleUseHint =>
+      'Tek kullanımlıktır • Yeni kod eskisini geçersiz kılar';
+
+  @override
+  String get inviteCodeOwnerOnlyHint =>
+      'Davet kodunu yalnızca aile sahibi oluşturabilir.';
+
+  @override
+  String get inviteCodeGeneratedToast =>
+      'Yeni davet kodu oluşturuldu (15 dk geçerli).';
+
+  @override
+  String get inviteCodeExpiredError =>
+      'Bu davet kodunun süresi dolmuş. Aile sahibinden yeni bir kod isteyin.';
+
+  @override
+  String get inviteCodeUsedError =>
+      'Bu davet kodu daha önce kullanılmış. Aile sahibinden yeni bir kod isteyin.';
+
+  @override
+  String get inviteCodeInvalidError =>
+      'Geçersiz davet kodu. Kodu kontrol edip tekrar deneyin.';
+
+  @override
+  String get inviteAlreadyInFamilyError =>
+      'Zaten başka bir ailenin üyesisiniz. Önce mevcut aileden ayrılın.';
+
+  @override
+  String get inviteAlreadyMemberError => 'Zaten bu ailenin üyesisiniz.';
+
+  @override
+  String get inviteRateLimitedError =>
+      'Çok fazla deneme yaptınız. Lütfen biraz bekleyip tekrar deneyin.';
+
+  @override
+  String get inviteOwnerOnlyError =>
+      'Bu işlemi yalnızca aile sahibi yapabilir.';
 }

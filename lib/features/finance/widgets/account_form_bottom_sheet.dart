@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../models/account_model.dart';
@@ -16,11 +16,10 @@ class AccountFormBottomSheet extends ConsumerStatefulWidget {
   const AccountFormBottomSheet({super.key, this.accountToEdit});
 
   static Future<void> show(BuildContext context, {AccountModel? accountToEdit}) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => AccountFormBottomSheet(accountToEdit: accountToEdit),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => AccountFormBottomSheet(accountToEdit: accountToEdit),
+      ),
     );
   }
 
@@ -67,10 +66,11 @@ class _AccountFormBottomSheetState extends ConsumerState<AccountFormBottomSheet>
   }
 
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
     if (!_formKey.currentState!.validate()) return;
     if (_selectedType == AccountType.debtCredit && _personType == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lütfen Alacak veya Borç durumunu seçin.')),
+        SnackBar(content: Text(l10n.selectDebtOrCreditWarning)),
       );
       return;
     }
@@ -118,7 +118,7 @@ class _AccountFormBottomSheetState extends ConsumerState<AccountFormBottomSheet>
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Hata: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorWithDetails(e.toString()))));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -126,20 +126,21 @@ class _AccountFormBottomSheetState extends ConsumerState<AccountFormBottomSheet>
   }
 
   Future<void> _deleteAccount() async {
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hesabı Sil'),
-        content: Text('"${widget.accountToEdit?.title}" hesabını silmek istediğinize emin misiniz?'),
+        title: Text(l10n.deleteAccountTitle),
+        content: Text(l10n.deleteAccountItemConfirm(widget.accountToEdit?.title ?? '')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('İptal'),
+            child: Text(l10n.cancel),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Sil'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -157,7 +158,7 @@ class _AccountFormBottomSheetState extends ConsumerState<AccountFormBottomSheet>
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Hata: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.errorWithDetails(e.toString()))));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -166,154 +167,170 @@ class _AccountFormBottomSheetState extends ConsumerState<AccountFormBottomSheet>
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: AppSpacing.lg,
-          right: AppSpacing.lg,
-          top: AppSpacing.xl,
-          bottom: bottomInset > 0 ? bottomInset + AppSpacing.md : AppSpacing.xxl,
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      backgroundColor: colorScheme.surface,
+      appBar: AppBar(
+        title: Text(
+          widget.accountToEdit != null
+              ? l10n.editAccountTitle
+              : l10n.addNewAccountTitle,
+          style: AppTypography.titleLarge.copyWith(
+            color: colorScheme.onSurface,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-      child: Form(
-        key: _formKey,
+        backgroundColor: colorScheme.surface,
+        elevation: 0,
+        scrolledUnderElevation: 1,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+      body: SafeArea(
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                    borderRadius: AppRadius.borderFull,
-                  ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.pageHorizontal,
+            vertical: AppSpacing.lg,
+          ),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Tür Seçimi
+                Text(l10n.accountTypeLabel, style: AppTypography.labelMedium),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  children: AccountType.values.map((type) {
+                    final isSelected = _selectedType == type;
+                    return ChoiceChip(
+                      label: Text(type.getLocalizedLabel(l10n)),
+                      selected: isSelected,
+                      onSelected: (val) {
+                        if (val) setState(() => _selectedType = type);
+                      },
+                      selectedColor: colorScheme.primaryContainer,
+                      labelStyle: TextStyle(
+                        color: isSelected
+                            ? colorScheme.primary
+                            : colorScheme.onSurface,
+                      ),
+                    );
+                  }).toList(),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              Text(
-                widget.accountToEdit != null ? 'Hesabı Düzenle' : 'Yeni Hesap Ekle',
-                style: AppTypography.titleLarge.copyWith(fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: AppSpacing.lg),
 
-              // Tür Seçimi
-              Text('Hesap Türü', style: AppTypography.labelMedium),
-              const SizedBox(height: AppSpacing.xs),
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: AccountType.values.map((type) {
-                  final isSelected = _selectedType == type;
-                  return ChoiceChip(
-                    label: Text(type.label),
-                    selected: isSelected,
-                    onSelected: (val) {
-                      if (val) setState(() => _selectedType = type);
-                    },
-                    selectedColor: Theme.of(context).colorScheme.primaryContainer,
-                    labelStyle: TextStyle(
-                      color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface,
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-
-              AppTextField(
-                controller: _titleController,
-                label: 'Hesap Adı (örn: Cüzdan, Ahmet Amca)',
-                validator: (val) => val == null || val.isEmpty ? 'Gerekli' : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              
-              AppTextField(
-                controller: _balanceController,
-                label: 'Bakiye / Tutar',
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                validator: (val) => val == null || val.isEmpty ? 'Gerekli' : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-
-              if (_selectedType == AccountType.bank || _selectedType == AccountType.creditCard) ...[
                 AppTextField(
-                  controller: _bankNameController,
-                  label: 'Banka Adı (Opsiyonel)',
+                  controller: _titleController,
+                  label: l10n.accountNameLabel,
+                  validator: (val) =>
+                      val == null || val.isEmpty ? l10n.requiredField : null,
                 ),
                 const SizedBox(height: AppSpacing.md),
-              ],
 
-              if (_selectedType == AccountType.creditCard) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppTextField(
-                        controller: _limitController,
-                        label: 'Limit',
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: AppTextField(
-                        controller: _cutoffDayController,
-                        label: 'Kesim Günü (örn: 29)',
-                      ),
-                    ),
-                  ],
+                AppTextField(
+                  controller: _balanceController,
+                  label: l10n.balanceAmountLabel,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  validator: (val) =>
+                      val == null || val.isEmpty ? l10n.requiredField : null,
                 ),
                 const SizedBox(height: AppSpacing.md),
-              ],
 
-              if (_selectedType == AccountType.debtCredit) ...[
-                Text('Kişi Türü', style: AppTypography.labelMedium),
-                Row(
-                  children: [
-                    Expanded(
-                      child: RadioListTile<String>(
-                        title: const Text('Alacaklıyım'),
-                        value: 'credit',
-                        groupValue: _personType,
-                        onChanged: (v) => setState(() => _personType = v),
-                      ),
-                    ),
-                    Expanded(
-                      child: RadioListTile<String>(
-                        title: const Text('Borçluyum'),
-                        value: 'debt',
-                        groupValue: _personType,
-                        onChanged: (v) => setState(() => _personType = v),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
+                if (_selectedType == AccountType.bank ||
+                    _selectedType == AccountType.creditCard) ...[
+                  AppTextField(
+                    controller: _bankNameController,
+                    label: l10n.bankNameOptionalLabel,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
 
-              const SizedBox(height: AppSpacing.lg),
-              PrimaryButton(
-                onPressed: _isLoading ? () {} : _submit,
-                text: widget.accountToEdit != null ? 'Hesabı Güncelle' : 'Hesabı Kaydet',
-                isLoading: _isLoading,
-              ),
-              if (widget.accountToEdit != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                TextButton.icon(
-                  onPressed: _isLoading ? null : _deleteAccount,
-                  icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-                  label: const Text('Hesabı Sil', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold)),
+                if (_selectedType == AccountType.creditCard) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppTextField(
+                          controller: _limitController,
+                          label: l10n.limitLabel,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: AppTextField(
+                          controller: _cutoffDayController,
+                          label: l10n.cutoffDayLabel,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+
+                if (_selectedType == AccountType.debtCredit) ...[
+                  Text(l10n.personTypeLabel, style: AppTypography.labelMedium),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: RadioListTile<String>(
+                          title: Text(l10n.creditorOption),
+                          value: 'credit',
+                          groupValue: _personType,
+                          onChanged: (v) => setState(() => _personType = v),
+                        ),
+                      ),
+                      Expanded(
+                        child: RadioListTile<String>(
+                          title: Text(l10n.debtorOption),
+                          value: 'debt',
+                          groupValue: _personType,
+                          onChanged: (v) => setState(() => _personType = v),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+
+                const SizedBox(height: AppSpacing.lg),
+                PrimaryButton(
+                  onPressed: _isLoading ? () {} : _submit,
+                  text: widget.accountToEdit != null
+                      ? l10n.updateAccountBtn
+                      : l10n.saveAccountBtn,
+                  isLoading: _isLoading,
                 ),
+                if (widget.accountToEdit != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  TextButton.icon(
+                    onPressed: _isLoading ? null : _deleteAccount,
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: AppColors.error,
+                    ),
+                    label: Text(
+                      l10n.deleteAccountTitle,
+                      style: const TextStyle(
+                        color: AppColors.error,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.xl),
               ],
-            ],
+            ),
           ),
         ),
       ),
-    ));
+    );
   }
 }

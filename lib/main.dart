@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'app.dart';
+import 'core/providers/locale_provider.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/purchase_service.dart';
 import 'features/shopping/providers/shopping_provider.dart';
@@ -21,9 +22,9 @@ Future<void> main() async {
     debugPrint('dotenv yüklenemedi (muhtemelen test ortamı veya dosya yok): $e');
   }
   
-  // intl tarih verilerini tüm desteklenen diller için başlat
+  // intl tarih verilerini aktif desteklenen diller için başlat
   try {
-    for (final lang in ['tr', 'en', 'de', 'es', 'fr', 'az', 'el', 'pt']) {
+    for (final lang in LocaleNotifier.supportedLanguages) {
       await initializeDateFormatting(lang, null);
     }
   } catch (e) {

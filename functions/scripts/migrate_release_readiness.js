@@ -107,6 +107,7 @@ async function runMigration({
   db,
   apply = false,
   normalizeStoragePaths = false,
+  revokeLegacyInvites = false,
   projectId = null,
   nowFn = () => Date.now(),
 }) {
@@ -118,15 +119,6 @@ async function runMigration({
     db.collection('subscriptionStates').get(),
     db.collection('familyEntitlements').get(),
   ]);
-
-  const existingInvites = new Map();
-  for (const doc of invitesSnap.docs) {
-    const data = doc.data() || {};
-    existingInvites.set(
-      doc.id,
-      typeof data.familyId === 'string' ? data.familyId.trim() : ''
-    );
-  }
 
   const subscriptionStatesById = new Map();
   let activeProductionSubscriptions = 0;
@@ -146,19 +138,23 @@ async function runMigration({
   const summary = {
     apply,
     normalizeStoragePaths,
+    revokeLegacyInvites,
     projectId,
     usersScanned: usersSnap.size,
     familiesScanned: familiesSnap.size,
     invitesExisting: invitesSnap.size,
+    legacyPermanentInvitesDetected: 0,
+    legacyPermanentInvitesRevoked: 0,
     subscriptionStatesScanned: subsSnap.size,
     activeProductionSubscriptions,
     familiesOwnerBackfilled: 0,
     familiesMissingOwner: 0,
     familiesLegacyFlagged: 0,
+    unverifiedLegacyFamilyFlags: 0,
+    unverifiedLegacyFamilyIds: [],
+    unverifiedLegacyUserFlags: 0,
+    unverifiedLegacyUserIds: [],
     legacyShortInviteCodes: 0,
-    invitesCreated: 0,
-    duplicateInviteConflictCount: 0,
-    duplicateInviteConflicts: [],
     entitlementsRecomputed: 0,
     storageUrlsDetected: 0,
     familyStorageUrlsDetected: 0,
@@ -166,7 +162,23 @@ async function runMigration({
     storageUrlsNormalized: 0,
   };
 
-  const seenFamilyInvites = new Map();
+  for (const inviteDoc of invitesSnap.docs) {
+    const invData = inviteDoc.data() || {};
+    const hasNumericExpiry = Number.isFinite(Number(invData.expiresAtMs));
+    const isAlreadyInactive = invData.status === 'used' || invData.status === 'revoked';
+    if (!hasNumericExpiry && !isAlreadyInactive) {
+      summary.legacyPermanentInvitesDetected++;
+      if (apply && revokeLegacyInvites) {
+        await inviteDoc.ref.update({
+          status: 'revoked',
+          revokedAtMs: nowMs,
+          revokedReason: 'legacy_permanent_invite_retired',
+          updatedAtMs: nowMs,
+        });
+        summary.legacyPermanentInvitesRevoked++;
+      }
+    }
+  }
 
   for (const famDoc of familiesSnap.docs) {
     const data = famDoc.data() || {};
@@ -184,6 +196,16 @@ async function runMigration({
     }
 
     const hadLegacyPaid = data.isAdFree === true || data.isPremium === true;
+    const memberUids = normalizeMemberUids(data.memberUids);
+    const hasVerifiedMemberSub = memberUids.some((uid) =>
+      isVerifiedProductionActive(subscriptionStatesById.get(`production_${uid}`), nowMs)
+    );
+    if ((hadLegacyPaid || data.legacyAdFree === true) && !hasVerifiedMemberSub) {
+      summary.unverifiedLegacyFamilyFlags++;
+      if (summary.unverifiedLegacyFamilyIds.length < 50) {
+        summary.unverifiedLegacyFamilyIds.push(famDoc.id);
+      }
+    }
     if (hadLegacyPaid && data.legacyAdFree !== true) {
       updates.legacyAdFree = true;
       summary.familiesLegacyFlagged++;
@@ -195,47 +217,8 @@ async function runMigration({
 
     const inviteCode =
       typeof data.inviteCode === 'string' ? data.inviteCode.trim().toUpperCase() : '';
-    if (inviteCode) {
-      if (inviteCode.length < 10) {
-        summary.legacyShortInviteCodes++;
-      }
-
-      let hasInviteConflict = false;
-      if (seenFamilyInvites.has(inviteCode)) {
-        hasInviteConflict = true;
-        summary.duplicateInviteConflictCount++;
-        summary.duplicateInviteConflicts.push({
-          inviteCode,
-          familyId: famDoc.id,
-          conflictingFamilyId: seenFamilyInvites.get(inviteCode),
-          reason: 'duplicate_family_invite_code',
-        });
-      } else {
-        seenFamilyInvites.set(inviteCode, famDoc.id);
-      }
-
-      if (existingInvites.has(inviteCode)) {
-        const mappedFamilyId = existingInvites.get(inviteCode);
-        if (mappedFamilyId && mappedFamilyId !== famDoc.id) {
-          summary.duplicateInviteConflictCount++;
-          summary.duplicateInviteConflicts.push({
-            inviteCode,
-            familyId: famDoc.id,
-            conflictingFamilyId: mappedFamilyId,
-            reason: 'existing_invite_doc_mismatch',
-          });
-        }
-      } else if (!hasInviteConflict && ownerId) {
-        summary.invitesCreated++;
-        if (apply) {
-          await db.collection('familyInvites').doc(inviteCode).set({
-            familyId: famDoc.id,
-            ownerId,
-            createdAt: FieldValue.serverTimestamp(),
-          });
-          existingInvites.set(inviteCode, famDoc.id);
-        }
-      }
+    if (inviteCode && inviteCode.length < 10) {
+      summary.legacyShortInviteCodes++;
     }
 
     if (apply) {
@@ -272,6 +255,20 @@ async function runMigration({
 
   for (const userDoc of usersSnap.docs) {
     const userData = userDoc.data() || {};
+    const hadUnverifiedUserBillingFlag =
+      userData.isAdFree === true ||
+      userData.isPremium === true ||
+      userData.legacyAdFree === true;
+    if (
+      hadUnverifiedUserBillingFlag &&
+      !isVerifiedProductionActive(subscriptionStatesById.get(`production_${userDoc.id}`), nowMs)
+    ) {
+      summary.unverifiedLegacyUserFlags++;
+      if (summary.unverifiedLegacyUserIds.length < 50) {
+        summary.unverifiedLegacyUserIds.push(userDoc.id);
+      }
+    }
+
     const updates = {};
     for (const field of ['photoUrl', 'avatarUrl']) {
       const canonical = extractStoragePathFromUrl(userData[field]);
@@ -498,6 +495,7 @@ if (require.main === module) {
   const apply = args.has('--apply');
   const invitesOnly = args.has('--invites-only');
   const normalizeStoragePaths = args.has('--normalize-storage-paths');
+  const revokeLegacyInvites = args.has('--revoke-legacy-invites');
   const backupArg = rawArgs.find((a) => a.startsWith('--backup-file='));
   const backupFile = backupArg ? backupArg.slice('--backup-file='.length) : null;
   const projectId =
@@ -522,6 +520,7 @@ if (require.main === module) {
         db,
         apply,
         normalizeStoragePaths,
+        revokeLegacyInvites,
         projectId: projectId || null,
       });
 

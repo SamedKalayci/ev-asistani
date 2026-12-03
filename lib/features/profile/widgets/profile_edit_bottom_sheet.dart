@@ -17,11 +17,10 @@ class ProfileEditBottomSheet extends ConsumerStatefulWidget {
   const ProfileEditBottomSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const ProfileEditBottomSheet(),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const ProfileEditBottomSheet(),
+      ),
     );
   }
 
@@ -39,14 +38,14 @@ class _ProfileEditBottomSheetState
   bool _isLoading = false;
 
   // Hızlı Seçim Rol Önerileri
-  static const List<String> _roleSuggestions = [
-    '👑 Ev Sahibi',
-    '👨‍👩‍👧 Anne',
-    '👨‍👩‍👦 Baba',
-    '👶 Çocuk',
-    '🏠 Ev Arkadaşı',
-    '🐾 Ev Sakini',
-  ];
+  List<String> _roleSuggestions(AppLocalizations l10n) => [
+        '👑 ${l10n.roleHouseOwner}',
+        '👨‍👩‍👧 ${l10n.roleMother}',
+        '👨‍👩‍👦 ${l10n.roleFather}',
+        '👶 ${l10n.roleChild}',
+        '🏠 ${l10n.roleRoommate}',
+        '🐾 ${l10n.roleOtherResident}',
+      ];
 
   // Yerel Assets PNG Avatar Listesi
   static const List<String> _presetAvatars = [
@@ -88,13 +87,14 @@ class _ProfileEditBottomSheetState
   }
 
   Future<void> _saveProfile() async {
+    final l10n = AppLocalizations.of(context)!;
     final user = ref.read(userProvider).valueOrNull;
     if (user == null) return;
 
     final newName = _nameController.text.trim();
     if (newName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lütfen geçerli bir isim girin.')),
+        SnackBar(content: Text(l10n.enterValidNameWarning)),
       );
       return;
     }
@@ -126,15 +126,16 @@ class _ProfileEditBottomSheetState
       }
 
       if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Profil bilgileriniz güncellendi!')),
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.profileUpdatedToast)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Hata oluştu: $e')),
+          SnackBar(content: Text(l10n.errorWithDetails(e.toString()))),
         );
       }
     } finally {
@@ -187,104 +188,67 @@ class _ProfileEditBottomSheetState
     final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final hasFamily = ref.watch(hasRealFamilyProvider);
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.90,
+    return Scaffold(
+      backgroundColor: colorScheme.surface,
+      appBar: AppBar(
+        title: Text(
+          l10n.editProfileHomeTitle,
+          style: AppTypography.titleLarge.copyWith(
+            color: colorScheme.onSurface,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        backgroundColor: colorScheme.surface,
+        elevation: 0,
+        scrolledUnderElevation: 1,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
       ),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        borderRadius: AppRadius.borderTopXl,
-        boxShadow: AppShadows.lg,
-      ),
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.lg,
-        AppSpacing.xl,
-        AppSpacing.xl + bottomInset,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Sürükleme Çubuğu
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colorScheme.outlineVariant,
-                  borderRadius: AppRadius.borderFull,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-
-            // Başlık
-            Center(
-              child: Text(
-                'Profil ve Ev Bilgilerini Düzenle',
-                style: AppTypography.headlineSmall.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-
-            // ── Üst Avatar Önizlemesi ─────────────────────────────────────────
-            Center(
-              child: Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: colorScheme.surfaceContainerLow,
-                  boxShadow: AppShadows.md,
-                  border: Border.all(
-                    color: AppColors.primary,
-                    width: 3,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.pageHorizontal,
+            vertical: AppSpacing.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ── Üst Avatar Önizlemesi ───────────────────────────────────────
+              Center(
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colorScheme.surfaceContainerLow,
+                    boxShadow: AppShadows.md,
+                    border: Border.all(
+                      color: AppColors.primary,
+                      width: 3,
+                    ),
+                  ),
+                  child: _buildAvatarImage(
+                    _selectedAvatarUrl ?? _presetAvatars.first,
+                    size: 90,
                   ),
                 ),
-                child: _buildAvatarImage(
-                  _selectedAvatarUrl ?? _presetAvatars.first,
-                  size: 90,
-                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.xl),
 
-            // ── 1. KULLANICI & EV BİLGİLERİ ─────────────────────────────────
-            _buildSectionTitle(colorScheme, 'KULLANICI VE EV BİLGİLERİ'),
-            const SizedBox(height: AppSpacing.md),
+              // ── 1. KULLANICI & EV BİLGİLERİ ───────────────────────────────
+              _buildSectionTitle(colorScheme, l10n.userAndHomeInfoSection),
+              const SizedBox(height: AppSpacing.md),
 
-            // İsim Girişi
-            TextFormField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                labelText: 'Adınız / Takma Adınız',
-                hintText: 'Örn: Ahmet Yılmaz',
-                prefixIcon: const Icon(Icons.person_outline_rounded),
-                border: OutlineInputBorder(
-                  borderRadius: AppRadius.borderLg,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-
-            // Ev Adı Girişi (Aileye bağlıysa göster)
-            if (hasFamily) ...[
+              // İsim Girişi
               TextFormField(
-                controller: _homeNameController,
+                controller: _nameController,
                 decoration: InputDecoration(
-                  labelText: l10n.editHomeNameLabel,
-                  hintText: l10n.editHomeNameHint,
-                  prefixIcon: const Icon(Icons.home_work_outlined),
+                  labelText: l10n.nameNicknameLabel,
+                  hintText: l10n.nameExampleHint,
+                  prefixIcon: const Icon(Icons.person_outline_rounded),
                   border: OutlineInputBorder(
                     borderRadius: AppRadius.borderLg,
                   ),
@@ -295,119 +259,140 @@ class _ProfileEditBottomSheetState
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-            ],
 
-            // Aile İçi Rol Girişi (TextFormField)
-            TextFormField(
-              controller: _roleController,
-              decoration: InputDecoration(
-                labelText: 'Aile İçi Rolünüz',
-                hintText: 'Örn: Ev Sahibi, Anne, Baba, Ağabey...',
-                prefixIcon: const Icon(Icons.badge_outlined),
-                border: OutlineInputBorder(
-                  borderRadius: AppRadius.borderLg,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs + 2),
-
-            // Hızlı Seçim Rol Çipleri
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: _roleSuggestions.map((role) {
-                  final isSelected = _roleController.text.trim() == role;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(
-                        role,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                          color: isSelected
-                              ? colorScheme.onPrimaryContainer
-                              : colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      selected: isSelected,
-                      selectedColor: colorScheme.primaryContainer,
-                      backgroundColor: colorScheme.surfaceContainerLow,
-                      onSelected: (_) {
-                        setState(() {
-                          _roleController.text = role;
-                        });
-                      },
+              // Ev Adı Girişi (Aileye bağlıysa göster)
+              if (hasFamily) ...[
+                TextFormField(
+                  controller: _homeNameController,
+                  decoration: InputDecoration(
+                    labelText: l10n.editHomeNameLabel,
+                    hintText: l10n.editHomeNameHint,
+                    prefixIcon: const Icon(Icons.home_work_outlined),
+                    border: OutlineInputBorder(
+                      borderRadius: AppRadius.borderLg,
                     ),
-                  );
-                }).toList(),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+
+              // Aile İçi Rol Girişi (TextFormField)
+              TextFormField(
+                controller: _roleController,
+                decoration: InputDecoration(
+                  labelText: l10n.familyRoleLabel,
+                  hintText: l10n.familyRoleHint,
+                  prefixIcon: const Icon(Icons.badge_outlined),
+                  border: OutlineInputBorder(
+                    borderRadius: AppRadius.borderLg,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.md,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(height: AppSpacing.xs + 2),
 
-            const SizedBox(height: AppSpacing.xl),
-
-            // ── 2. YEREL AVATAR SEÇENEKLERİ (YATAY KAYDIRMA) ────────────────
-            _buildSectionTitle(colorScheme, 'AVATAR SEÇENEKLERİ'),
-            const SizedBox(height: AppSpacing.md),
-
-            SizedBox(
-              height: 76,
-              child: ListView.builder(
+              // Hızlı Seçim Rol Çipleri
+              SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                itemCount: _presetAvatars.length,
-                itemBuilder: (context, index) {
-                  final url = _presetAvatars[index];
-                  final isSelected = _selectedAvatarUrl == url;
-
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _selectedAvatarUrl = url;
-                        });
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: colorScheme.surfaceContainerLow,
-                          border: Border.all(
+                child: Row(
+                  children: _roleSuggestions(l10n).map((role) {
+                    final isSelected = _roleController.text.trim() == role;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(
+                          role,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                             color: isSelected
-                                ? AppColors.primary
-                                : colorScheme.outlineVariant.withValues(alpha: 0.3),
-                            width: isSelected ? 3 : 1.5,
+                                ? colorScheme.onPrimaryContainer
+                                : colorScheme.onSurfaceVariant,
                           ),
-                          boxShadow: isSelected ? AppShadows.sm : null,
                         ),
-                        child: Center(
-                          child: _buildAvatarImage(url, size: 66),
+                        selected: isSelected,
+                        selectedColor: colorScheme.primaryContainer,
+                        backgroundColor: colorScheme.surfaceContainerLow,
+                        onSelected: (_) {
+                          setState(() {
+                            _roleController.text = role;
+                          });
+                        },
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+
+              const SizedBox(height: AppSpacing.xl),
+
+              // ── 2. YEREL AVATAR SEÇENEKLERİ (YATAY KAYDIRMA) ──────────────
+              _buildSectionTitle(colorScheme, l10n.avatarOptionsSection),
+              const SizedBox(height: AppSpacing.md),
+
+              SizedBox(
+                height: 76,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _presetAvatars.length,
+                  itemBuilder: (context, index) {
+                    final url = _presetAvatars[index];
+                    final isSelected = _selectedAvatarUrl == url;
+
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedAvatarUrl = url;
+                          });
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: colorScheme.surfaceContainerLow,
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : colorScheme.outlineVariant.withValues(alpha: 0.3),
+                              width: isSelected ? 3 : 1.5,
+                            ),
+                            boxShadow: isSelected ? AppShadows.sm : null,
+                          ),
+                          child: Center(
+                            child: _buildAvatarImage(url, size: 66),
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
 
-            const SizedBox(height: AppSpacing.xxl),
+              const SizedBox(height: AppSpacing.xxl),
 
-            // ── Kaydet Butonu ────────────────────────────────────────────────
-            SizedBox(
-              width: double.infinity,
-              child: PrimaryButton(
-                text: 'Profil Bilgilerini Kaydet',
-                isLoading: _isLoading,
-                onPressed: _saveProfile,
+              // ── Kaydet Butonu ──────────────────────────────────────────────
+              SizedBox(
+                width: double.infinity,
+                child: PrimaryButton(
+                  text: l10n.saveProfileBtn,
+                  isLoading: _isLoading,
+                  onPressed: _saveProfile,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.xl),
+            ],
+          ),
         ),
       ),
     );

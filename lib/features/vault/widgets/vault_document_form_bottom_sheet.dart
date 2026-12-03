@@ -72,6 +72,7 @@ class _VaultDocumentFormBottomSheetState
   }
 
   Future<void> _showPermissionDeniedDialog(String title, String content) async {
+    final l10n = AppLocalizations.of(context)!;
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -80,14 +81,14 @@ class _VaultDocumentFormBottomSheetState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('İptal'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
               openAppSettings();
             },
-            child: const Text('Ayarlara Git'),
+            child: Text(l10n.goToSettings),
           ),
         ],
       ),
@@ -95,6 +96,7 @@ class _VaultDocumentFormBottomSheetState
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    final l10n = AppLocalizations.of(context)!;
     try {
       if (!kIsWeb) {
         // Hem kamera hem galeri için PermissionUtils üzerinden izin iste.
@@ -109,12 +111,10 @@ class _VaultDocumentFormBottomSheetState
           if (mounted) {
             final isCamera = source == ImageSource.camera;
             await _showPermissionDeniedDialog(
-              'İzin Gerekli',
+              l10n.permissionRequiredTitle,
               isCamera
-                  ? 'Fotoğraf çekebilmek için kamera izni gereklidir. '
-                      'Lütfen Ayarlar\'dan kamera iznini etkinleştirin.'
-                  : 'Galeriye erişim izni gereklidir. '
-                      'Lütfen Ayarlar\'dan Fotoğraflar iznini etkinleştirin.',
+                  ? l10n.cameraPermissionRequiredDesc
+                  : l10n.galleryPermissionRequiredDesc,
             );
           }
           return;
@@ -144,7 +144,7 @@ class _VaultDocumentFormBottomSheetState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Görsel seçilirken hata oluştu: $e'),
+            content: Text(l10n.imagePickError(e)),
             backgroundColor: AppColors.error,
           ),
         );
@@ -153,6 +153,7 @@ class _VaultDocumentFormBottomSheetState
   }
 
   Future<void> _pickFile() async {
+    final l10n = AppLocalizations.of(context)!;
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -172,7 +173,7 @@ class _VaultDocumentFormBottomSheetState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Dosya seçilirken hata oluştu: $e'),
+            content: Text(l10n.filePickError(e)),
             backgroundColor: AppColors.error,
           ),
         );

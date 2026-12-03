@@ -37,19 +37,19 @@ class _ExpirationFormScreenState extends ConsumerState<ExpirationFormScreen> {
 
   // ── İkon Seçenekleri ─────────────────────────────────────────────────────
 
-  static const List<_IconOption> _iconOptions = [
-    _IconOption(Icons.local_drink_rounded, 'İçecek'),
-    _IconOption(Icons.kebab_dining_rounded, 'Et'),
-    _IconOption(Icons.egg_rounded, 'Yumurta'),
-    _IconOption(Icons.restaurant_rounded, 'Sos'),
-    _IconOption(Icons.rice_bowl_rounded, 'Süt Ürünleri'),
-    _IconOption(Icons.grass_rounded, 'Sebze'),
-    _IconOption(Icons.bakery_dining_rounded, 'Ekmek'),
-    _IconOption(Icons.breakfast_dining_rounded, 'Peynir'),
-    _IconOption(Icons.apple_rounded, 'Meyve'),
-    _IconOption(Icons.local_pizza_rounded, 'Hazır Yemek'),
-    _IconOption(Icons.blender_rounded, 'İşlenmiş'),
-    _IconOption(Icons.label_rounded, 'Diğer'),
+  static List<_IconOption> _getIconOptions(AppLocalizations l10n) => [
+    _IconOption(Icons.local_drink_rounded, l10n.iconBeverage),
+    _IconOption(Icons.kebab_dining_rounded, l10n.iconMeat),
+    _IconOption(Icons.egg_rounded, l10n.iconEgg),
+    _IconOption(Icons.restaurant_rounded, l10n.iconSauce),
+    _IconOption(Icons.rice_bowl_rounded, l10n.iconDairy),
+    _IconOption(Icons.grass_rounded, l10n.iconVegetable),
+    _IconOption(Icons.bakery_dining_rounded, l10n.iconBread),
+    _IconOption(Icons.breakfast_dining_rounded, l10n.iconCheese),
+    _IconOption(Icons.apple_rounded, l10n.iconFruit),
+    _IconOption(Icons.local_pizza_rounded, l10n.iconPreparedFood),
+    _IconOption(Icons.blender_rounded, l10n.iconProcessed),
+    _IconOption(Icons.label_rounded, l10n.iconOther),
   ];
 
   @override
@@ -110,7 +110,7 @@ class _ExpirationFormScreenState extends ConsumerState<ExpirationFormScreen> {
         if (mounted) Navigator.of(context).pop();
       }
     } catch (e) {
-      if (mounted) _showError('İşlem sırasında hata oluştu: $e');
+      if (mounted) _showError(context.l10n.operationErrorWithDetails(e.toString()));
     }
   }
 
@@ -250,7 +250,7 @@ class _ExpirationFormScreenState extends ConsumerState<ExpirationFormScreen> {
           child: Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
-            children: _iconOptions.map((option) {
+            children: _getIconOptions(l10n).map((option) {
               final isSelected =
                   _selectedIconCodePoint == option.icon.codePoint;
               return Tooltip(

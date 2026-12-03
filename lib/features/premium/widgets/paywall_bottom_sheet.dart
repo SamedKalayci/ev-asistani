@@ -74,22 +74,23 @@ class _PaywallBottomSheetState extends ConsumerState<PaywallBottomSheet> {
         }
       } else {
         if (mounted) {
+          final l10n = AppLocalizations.of(context)!;
           // --- DIAGNOSTIC MODE ---
           final offeringsAsync = ref.read(offeringsProvider);
           final offerings = offeringsAsync.valueOrNull;
-          String diagnostic = "Bilinmeyen hata.";
+          String diagnostic;
           if (offerings == null) {
-            diagnostic = "RevenueCat bağlantı hatası (Offerings null). Lütfen API Key veya Apple Sandbox bağlantınızı kontrol edin.";
+            diagnostic = l10n.paywallOfferingsNull;
           } else if (offerings.current == null) {
-            diagnostic = "RevenueCat'te 'Current' (Geçerli) olarak işaretlenmiş bir Offering bulunamadı.";
+            diagnostic = l10n.paywallNoCurrentOffering;
           } else {
-            diagnostic = "Offering bulundu fakat içinde Annual/Monthly paketler yok. Lütfen RevenueCat'ten paketleri ekleyin.";
+            diagnostic = l10n.paywallMissingPackages;
           }
           // -----------------------
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Paket hatası: $diagnostic'),
+              content: Text(l10n.paywallPackageError(diagnostic)),
               backgroundColor: AppColors.error,
               duration: const Duration(seconds: 5),
             ),
@@ -100,7 +101,7 @@ class _PaywallBottomSheetState extends ConsumerState<PaywallBottomSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Ödeme gerçekleştirilemedi: $e'),
+            content: Text(AppLocalizations.of(context)!.paymentFailedError(e)),
             backgroundColor: AppColors.error,
           ),
         );
@@ -117,6 +118,7 @@ class _PaywallBottomSheetState extends ConsumerState<PaywallBottomSheet> {
           .read(purchaseControllerProvider.notifier)
           .restorePurchases();
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         if (success) {
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(
@@ -128,8 +130,8 @@ class _PaywallBottomSheetState extends ConsumerState<PaywallBottomSheet> {
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Geri yüklenecek etkin bir satın alma bulunamadı.'),
+            SnackBar(
+              content: Text(l10n.noPurchasesToRestore),
               backgroundColor: AppColors.error,
               behavior: SnackBarBehavior.floating,
             ),
@@ -140,7 +142,7 @@ class _PaywallBottomSheetState extends ConsumerState<PaywallBottomSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Geri yükleme işlemi başarısız: $e'),
+            content: Text(AppLocalizations.of(context)!.restoreFailedError(e)),
             backgroundColor: AppColors.error,
           ),
         );
@@ -239,8 +241,8 @@ class _PaywallBottomSheetState extends ConsumerState<PaywallBottomSheet> {
       monthlyPkg = offerings.current!.monthly;
     }
 
-    final annualPriceText = annualPkg?.storeProduct.priceString ?? '₺249.99 / Yıl';
-    final monthlyPriceText = monthlyPkg?.storeProduct.priceString ?? '₺29.99 / Ay';
+    final annualPriceText = annualPkg?.storeProduct.priceString ?? l10n.defaultAnnualPrice;
+    final monthlyPriceText = monthlyPkg?.storeProduct.priceString ?? l10n.defaultMonthlyPrice;
 
     final ctaLabel = _selectedPlanIndex == 0
         ? '${l10n.switchToAnnualPlan} ($annualPriceText)'

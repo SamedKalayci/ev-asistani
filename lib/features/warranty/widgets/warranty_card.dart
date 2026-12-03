@@ -5,6 +5,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_shadows.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/app_localizations.dart';
 import '../models/warranty_model.dart';
 
 /// Garanti Takibi ekranına özel cihaz/ürün garanti kartı bileşeni.
@@ -22,6 +23,7 @@ class WarrantyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
 
     return Container(
       decoration: BoxDecoration(
@@ -135,7 +137,7 @@ class WarrantyCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              item.statusText,
+                              item.localizedStatusText(l10n),
                               style: AppTypography.labelSmall.copyWith(
                                 color: item.statusColor,
                                 fontWeight: FontWeight.w700,
@@ -179,7 +181,7 @@ class WarrantyCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              item.hasInvoice ? 'Fatura Mevcut' : 'Fatura Yok',
+                              item.hasInvoice ? l10n.invoiceAvailable : l10n.noInvoice,
                               style: AppTypography.labelSmall.copyWith(
                                 color: item.hasInvoice
                                     ? AppColors.onPrimaryContainer
@@ -220,7 +222,7 @@ class WarrantyCard extends StatelessWidget {
                                 const Icon(Icons.open_in_new_rounded, size: 12, color: AppColors.primary),
                                 const SizedBox(width: 3),
                                 Text(
-                                  'Faturayı Aç',
+                                  l10n.openInvoice,
                                   style: AppTypography.labelSmall.copyWith(
                                     color: AppColors.primary,
                                     fontWeight: FontWeight.bold,
@@ -251,14 +253,14 @@ class WarrantyCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'ALIŞ TARİHİ',
+                            l10n.purchaseDateUpper,
                             style: AppTypography.labelSmall.copyWith(
                               color: colorScheme.onSurfaceVariant,
                               letterSpacing: 0.5,
                             ),
                           ),
                           Text(
-                            item.purchaseDateText,
+                            WarrantyModel.localizedDate(context, item.purchaseDate),
                             style: AppTypography.bodyMedium.copyWith(
                               color: colorScheme.onSurface,
                               fontWeight: FontWeight.w500,
@@ -270,14 +272,14 @@ class WarrantyCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            'GARANTİ BİTİŞ',
+                            l10n.warrantyEndUpper,
                             style: AppTypography.labelSmall.copyWith(
                               color: colorScheme.onSurfaceVariant,
                               letterSpacing: 0.5,
                             ),
                           ),
                           Text(
-                            item.warrantyEndDateText,
+                            WarrantyModel.localizedDate(context, item.warrantyEndDate),
                             style: AppTypography.bodyMedium.copyWith(
                               color: item.status == WarrantyStatus.expired
                                   ? AppColors.error
@@ -307,7 +309,7 @@ class WarrantyCard extends StatelessWidget {
                   Align(
                     alignment: Alignment.centerRight,
                     child: Text(
-                      item.remainingText,
+                      item.localizedRemainingText(l10n),
                       style: AppTypography.labelSmall.copyWith(
                         color: item.statusColor,
                         fontWeight: FontWeight.w600,

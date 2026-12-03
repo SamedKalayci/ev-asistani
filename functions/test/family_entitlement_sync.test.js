@@ -5,6 +5,7 @@ const path = require('node:path');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  resolveEntitlementEnvironment,
   createSubscriptionStateTriggerHandler,
   createFamilyMembershipTriggerHandler,
   createSyncSubscriptionEntitlementHandler,
@@ -388,4 +389,200 @@ test('syncSubscriptionEntitlement enforces auth, isolates sandbox, rate-limits, 
   });
   assert.equal(afterLeave.isAdFree, false);
   assert.deepEqual(afterLeave.activeSubscriberUids, []);
+});
+
+test('resolveEntitlementEnvironment enforces PRODUCTION on live project and permits SANDBOX only on non-production projects', () => {
+  assert.equal(
+    resolveEntitlementEnvironment({ configuredEnvironment: 'SANDBOX', projectId: 'ev-asistani-1' }),
+    'PRODUCTION'
+  );
+  assert.equal(
+    resolveEntitlementEnvironment({ configuredEnvironment: 'sandbox', projectId: ' EV-ASISTANI-1 ' }),
+    'PRODUCTION'
+  );
+  assert.equal(
+    resolveEntitlementEnvironment({ configuredEnvironment: 'SANDBOX', projectId: 'ev-asistani-staging' }),
+    'SANDBOX'
+  );
+  assert.equal(
+    resolveEntitlementEnvironment({ configuredEnvironment: '', projectId: 'ev-asistani-staging' }),
+    'PRODUCTION'
+  );
+  assert.equal(
+    resolveEntitlementEnvironment({ configuredEnvironment: 'PRODUCTION', projectId: 'ev-asistani-staging' }),
+    'PRODUCTION'
+  );
+});
+
+test('isolated staging SANDBOX mode grants family PRO to free guest on sandbox purchase, ignores production docs, and revokes on expiry', async () => {
+  const db = createInMemoryFirestore();
+  db.store.set('families/fam-stg', { memberUids: ['userA', 'userB'], isAdFree: false });
+
+  const getEntitlementEnvironment = () =>
+    resolveEntitlementEnvironment({ configuredEnvironment: 'SANDBOX', projectId: 'ev-asistani-staging' });
+  const onSub = createSubscriptionStateTriggerHandler({ db, nowFn: () => NOW, getEntitlementEnvironment });
+  const onFam = createFamilyMembershipTriggerHandler({ db, nowFn: () => NOW, getEntitlementEnvironment });
+
+  // Production doc is ignored on staging when SANDBOX mode is active
+  db.store.set('subscriptionStates/production_u_other', {
+    uid: 'u_other',
+    environment: 'PRODUCTION',
+    isActive: true,
+    expiresAtMs: FUTURE,
+  });
+  const ignoredProd = await onSub({ params: { docId: 'production_u_other' } });
+  assert.equal(ignoredProd.status, 'ignored_production');
+
+  // Sandbox purchase on staging grants family ad-free access
+  let sandboxActive = true;
+  const syncHandler = createSyncSubscriptionEntitlementHandler({
+    db,
+    getApiKey: () => 'rc-api-key',
+    nowFn: () => NOW,
+    cooldownMs: 30 * 1000,
+    getEntitlementEnvironment,
+    fetchImpl: async (url) => {
+      if (!url.includes('userA') || !sandboxActive) {
+        return { ok: true, status: 404, json: async () => ({ subscriber: { entitlements: {}, subscriptions: {} } }) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          subscriber: {
+            entitlements: {
+              premium: { expires_date: '2099-01-01T00:00:00Z', product_identifier: 'ev_pro_yearly' },
+            },
+            subscriptions: {
+              ev_pro_yearly: { is_sandbox: true, store: 'app_store' },
+            },
+          },
+        }),
+      };
+    },
+  });
+
+  const syncRes = await syncHandler({ auth: { uid: 'userA' } });
+  assert.equal(syncRes.environment, 'SANDBOX');
+  assert.equal(syncRes.isSandboxActive, true);
+  assert.equal(syncRes.isProductionActive, false);
+
+  const ent = db.store.get('familyEntitlements/fam-stg');
+  assert.equal(ent.environment, 'SANDBOX');
+  assert.equal(ent.isAdFree, true);
+  assert.equal(ent.verifiedAdFree, true);
+  assert.deepEqual(ent.activeSubscriberUids, ['userA']);
+
+  // Leaving family revokes staging family entitlement
+  db.store.set('families/fam-stg', { memberUids: ['userB'], isAdFree: false });
+  const afterLeave = await onFam({
+    params: { familyId: 'fam-stg' },
+    data: {
+      before: { exists: true, data: () => ({ memberUids: ['userA', 'userB'] }) },
+      after: { exists: true, data: () => ({ memberUids: ['userB'] }) },
+    },
+  });
+  assert.equal(afterLeave.isAdFree, false);
+  assert.deepEqual(afterLeave.activeSubscriberUids, []);
+});
+
+test('backfill does not block immediate post-purchase sync, stale inactive state self-heals on membership change, and rate-limited sync recomputes new family', async () => {
+  const db = createInMemoryFirestore();
+  let hasProdSub = false;
+  let apiCalls = 0;
+  let currentNow = NOW;
+
+  const fetchImpl = async (url) => {
+    apiCalls++;
+    if (url.includes('userA') && hasProdSub) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          subscriber: {
+            entitlements: {
+              premium: { expires_date: '2099-01-01T00:00:00Z', product_identifier: 'ev_pro_yearly' },
+            },
+            subscriptions: {
+              ev_pro_yearly: { is_sandbox: false, store: 'app_store' },
+            },
+          },
+        }),
+      };
+    }
+    return { ok: true, status: 404, json: async () => ({ subscriber: { entitlements: {}, subscriptions: {} } }) };
+  };
+
+  const onFam = createFamilyMembershipTriggerHandler({
+    db,
+    getApiKey: () => 'rc-api-key',
+    nowFn: () => currentNow,
+    cooldownMs: 30 * 1000,
+    fetchImpl,
+  });
+
+  const syncHandler = createSyncSubscriptionEntitlementHandler({
+    db,
+    getApiKey: () => 'rc-api-key',
+    nowFn: () => currentNow,
+    cooldownMs: 30 * 1000,
+    fetchImpl,
+  });
+
+  // 1. User A creates family while still free -> backfill records inactive state without lastClientSyncAtMs
+  db.store.set('families/fam-1', { memberUids: ['userA'] });
+  await onFam({
+    params: { familyId: 'fam-1' },
+    data: { before: { exists: false }, after: { exists: true, data: () => ({ memberUids: ['userA'] }) } },
+  });
+  assert.equal(apiCalls, 1);
+  assert.equal(db.store.get('subscriptionStates/production_userA').lastClientSyncAtMs, null);
+
+  // 2. 5 seconds later, User A completes purchase -> callable sync MUST NOT be rate-limited by backfill!
+  currentNow += 5 * 1000;
+  hasProdSub = true;
+  const purchaseSync = await syncHandler({ auth: { uid: 'userA' } });
+  assert.equal(purchaseSync.status, 'synced');
+  assert.equal(purchaseSync.isProductionActive, true);
+  assert.equal(apiCalls, 2);
+  assert.equal(db.store.get('familyEntitlements/fam-1').isAdFree, true);
+
+  // 3. 3 seconds later (within cooldown), User A joins a second family -> callable sync still recomputes fam-2 with 0 RC calls
+  currentNow += 3 * 1000;
+  db.store.set('families/fam-2', { memberUids: ['userA', 'userB'] });
+  const joinSync = await syncHandler({ auth: { uid: 'userA' } });
+  assert.equal(joinSync.status, 'rate_limited');
+  assert.equal(apiCalls, 2);
+  assert.equal(db.store.get('familyEntitlements/fam-2').isAdFree, true);
+  assert.deepEqual(db.store.get('familyEntitlements/fam-2').activeSubscriberUids, ['userA']);
+
+  // 4. Stale inactive state from an earlier free session refreshes on membership change once cooldown passes
+  //    while a recently verified member (userC within cooldown) does not trigger a duplicate RC call.
+  currentNow += 40 * 1000;
+  db.store.set('subscriptionStates/production_userA', {
+    uid: 'userA',
+    environment: 'PRODUCTION',
+    isActive: false,
+    expiresAtMs: null,
+    verifiedAtMs: currentNow - 40 * 1000,
+    lastClientSyncAtMs: null,
+  });
+  db.store.set('subscriptionStates/production_userC', {
+    uid: 'userC',
+    environment: 'PRODUCTION',
+    isActive: false,
+    expiresAtMs: null,
+    verifiedAtMs: currentNow - 1000,
+    lastClientSyncAtMs: null,
+  });
+  db.store.set('families/fam-3', { memberUids: ['userA', 'userC'] });
+  const staleHealRes = await onFam({
+    params: { familyId: 'fam-3' },
+    data: {
+      before: { exists: true, data: () => ({ memberUids: ['userA'] }) },
+      after: { exists: true, data: () => ({ memberUids: ['userA', 'userC'] }) },
+    },
+  });
+  assert.equal(staleHealRes.isAdFree, true);
+  assert.equal(apiCalls, 3);
 });

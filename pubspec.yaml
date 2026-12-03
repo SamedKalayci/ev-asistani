@@ -2,7 +2,7 @@
 description: "Ev iÃ§erisindeki Ã¶nemli bilgileri takip etmenizi saÄŸlayan TÃ¼rkÃ§e mobil asistan."
 publish_to: "none"
 
-version: 1.2.0+4
+version: 1.2.0+5
 
 environment:
   sdk: ^3.12.2
@@ -107,4 +107,3 @@ flutter:
     - assets/icon/
     - assets/avatars/
     - .env
-

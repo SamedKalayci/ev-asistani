@@ -58,12 +58,13 @@ class _QuickAddExpenseBottomSheetState extends ConsumerState<QuickAddExpenseBott
   Future<void> _saveExpense() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final l10n = AppLocalizations.of(context)!;
     final familyId = ref.read(activeFamilyIdProvider);
     final user = ref.read(userProvider).valueOrNull;
 
     if (familyId.isEmpty || user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Hata: Aile veya kullanıcı bilgisi bulunamadı.')),
+        SnackBar(content: Text(l10n.familyOrUserMissingError)),
       );
       return;
     }
@@ -120,8 +121,8 @@ class _QuickAddExpenseBottomSheetState extends ConsumerState<QuickAddExpenseBott
           SnackBar(
             content: Text(
               _odemeYontemi == OdemeYontemi.krediKarti && _taksitSayisi > 1
-                  ? '$_taksitSayisi taksit olarak kaydedildi!'
-                  : 'Harcama eklendi!',
+                  ? l10n.savedInstallmentsToast(_taksitSayisi)
+                  : l10n.expenseAddedToast,
             ),
             backgroundColor: AppColors.primary,
           ),
@@ -130,7 +131,7 @@ class _QuickAddExpenseBottomSheetState extends ConsumerState<QuickAddExpenseBott
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Hata: $e')),
+          SnackBar(content: Text(l10n.errorWithDetails(e.toString()))),
         );
       }
     } finally {
@@ -341,7 +342,7 @@ class _QuickAddExpenseBottomSheetState extends ConsumerState<QuickAddExpenseBott
                   child: SizeTransition(sizeFactor: animation, child: child),
                 ),
                 child: isKrediKarti
-                    ? _buildTaksitSecici(colorScheme)
+                    ? _buildTaksitSecici(colorScheme, l10n)
                     : _buildHesapAlani(l10n),
               ),
               const SizedBox(height: AppSpacing.xxl),
@@ -367,7 +368,7 @@ class _QuickAddExpenseBottomSheetState extends ConsumerState<QuickAddExpenseBott
     );
   }
 
-  Widget _buildTaksitSecici(ColorScheme colorScheme) {
+  Widget _buildTaksitSecici(ColorScheme colorScheme, AppLocalizations l10n) {
     return Column(
       key: const ValueKey('taksit_secici'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,7 +387,7 @@ class _QuickAddExpenseBottomSheetState extends ConsumerState<QuickAddExpenseBott
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  'Kredi kartı harcamaları serbest bütçenizi etkilemez.',
+                  l10n.creditCardNoFreeBudgetNote,
                   style: AppTypography.labelSmall.copyWith(color: Colors.blueGrey[200]),
                 ),
               ),
@@ -395,7 +396,7 @@ class _QuickAddExpenseBottomSheetState extends ConsumerState<QuickAddExpenseBott
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
-          'Taksit Sayısı',
+          l10n.installmentCountLabel,
           style: AppTypography.labelMedium.copyWith(
             color: colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w600,
@@ -406,7 +407,7 @@ class _QuickAddExpenseBottomSheetState extends ConsumerState<QuickAddExpenseBott
           spacing: AppSpacing.sm,
           children: _taksitSecenekleri.map((taksit) {
             final isSelected = _taksitSayisi == taksit;
-            final label = taksit == 1 ? 'Peşin' : '$taksit Taksit';
+            final label = taksit == 1 ? l10n.singlePaymentLabel : l10n.installmentsCountOption(taksit);
             return ChoiceChip(
               label: Text(label),
               selected: isSelected,
@@ -430,7 +431,7 @@ class _QuickAddExpenseBottomSheetState extends ConsumerState<QuickAddExpenseBott
               if (amount > 0) {
                 final aylikTutar = (amount / _taksitSayisi).toStringAsFixed(2);
                 return Text(
-                  '$_taksitSayisi × $aylikTutar $currencySymbol / ay',
+                  l10n.monthlyInstallmentBreakdown(_taksitSayisi, aylikTutar, currencySymbol),
                   style: AppTypography.labelSmall.copyWith(color: colorScheme.primary),
                 );
               }
@@ -443,8 +444,8 @@ class _QuickAddExpenseBottomSheetState extends ConsumerState<QuickAddExpenseBott
         TextField(
           controller: _creditCardNoteController,
           decoration: InputDecoration(
-            labelText: 'Kart Notu (opsiyonel)',
-            hintText: 'Örn: Bonus, World, QNB...',
+            labelText: l10n.cardNoteOptionalLabel,
+            hintText: l10n.cardNoteHint,
             prefixIcon: const Icon(Icons.credit_card_outlined, size: 18),
             border: const OutlineInputBorder(borderRadius: AppRadius.borderMd),
             contentPadding: const EdgeInsets.symmetric(

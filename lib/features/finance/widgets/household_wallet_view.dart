@@ -30,7 +30,7 @@ class HouseholdWalletView extends ConsumerStatefulWidget {
 }
 
 class _HouseholdWalletViewState extends ConsumerState<HouseholdWalletView> {
-  String _selectedFilter = 'Tümü';
+  String _selectedFilter = 'all';
 
   String _formatCurrency(double amount, String symbol) {
     final isNegative = amount < 0;
@@ -91,9 +91,9 @@ class _HouseholdWalletViewState extends ConsumerState<HouseholdWalletView> {
     });
 
     final filteredExpenses = allExpenses.where((e) {
-      if (_selectedFilter == 'Tümü') return true;
-      if (e.odemeYontemi == OdemeYontemi.krediKarti) return _selectedFilter == 'Kredi Kartı';
-      return _selectedFilter == 'Nakit';
+      if (_selectedFilter == 'all') return true;
+      if (e.odemeYontemi == OdemeYontemi.krediKarti) return _selectedFilter == 'creditCard';
+      return _selectedFilter == 'cash';
     }).toList();
 
     filteredExpenses.sort((a, b) {
@@ -212,7 +212,7 @@ class _HouseholdWalletViewState extends ConsumerState<HouseholdWalletView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Bu Ay Kredi Kartıyla Harcanan',
+                          l10n.spentOnCardThisMonth,
                           style: AppTypography.labelMedium.copyWith(
                             color: Colors.blueGrey[300],
                             fontWeight: FontWeight.w600,
@@ -228,7 +228,7 @@ class _HouseholdWalletViewState extends ConsumerState<HouseholdWalletView> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Gelecek ay ekstrene yansıyacak',
+                          l10n.nextMonthStatementNote,
                           style: AppTypography.labelSmall.copyWith(
                             color: Colors.blueGrey[400],
                             fontStyle: FontStyle.italic,
@@ -309,17 +309,17 @@ class _HouseholdWalletViewState extends ConsumerState<HouseholdWalletView> {
           SegmentedButton<String>(
             segments: [
               ButtonSegment<String>(
-                value: 'Tümü',
+                value: 'all',
                 label: Text(l10n.statusAll),
                 icon: const Icon(Icons.all_inclusive_rounded, size: 16),
               ),
               ButtonSegment<String>(
-                value: 'Nakit',
+                value: 'cash',
                 label: Text(l10n.cash),
                 icon: const Icon(Icons.payments_outlined, size: 16),
               ),
               ButtonSegment<String>(
-                value: 'Kredi Kartı',
+                value: 'creditCard',
                 label: Text(l10n.creditCard),
                 icon: const Icon(Icons.credit_card_rounded, size: 16),
               ),
@@ -456,19 +456,17 @@ class _HouseholdWalletViewState extends ConsumerState<HouseholdWalletView> {
           return await showDialog<bool>(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Text('Taksit Silinsin mi?'),
-              content: Text(
-                'Bu harcama ${item.taksitSayisi} taksitli. Tüm ${item.taksitSayisi} taksit kaydı silinecek. Onayliyor musunuz?',
-              ),
+              title: Text(l10n.deleteInstallmentTitle),
+              content: Text(l10n.deleteInstallmentDesc(item.taksitSayisi)),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('V azgeç'),
+                  child: Text(l10n.cancel),
                 ),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(ctx, true),
                   style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-                  child: const Text('Hepsini Sil', style: TextStyle(color: Colors.white)),
+                  child: Text(l10n.deleteAllBtn, style: const TextStyle(color: Colors.white)),
                 ),
               ],
             ),
@@ -481,7 +479,7 @@ class _HouseholdWalletViewState extends ConsumerState<HouseholdWalletView> {
         if (isKK && item.isTaksitli) {
           repo.deleteInstallmentGroup(item.familyId, item.id, item.parentExpenseId);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('${item.title} - ${item.taksitSayisi} taksit silindi.')),
+            SnackBar(content: Text(l10n.installmentsDeletedToast(item.title, item.taksitSayisi))),
           );
         } else {
           repo.deleteFinanceItem(item.familyId, item.id);
@@ -545,7 +543,7 @@ class _HouseholdWalletViewState extends ConsumerState<HouseholdWalletView> {
                                 border: Border.all(color: _kKrediKartiColor.withValues(alpha: 0.4)),
                               ),
                               child: Text(
-                                item.isTaksitli ? '${item.taksitNo}/${item.taksitSayisi}' : 'KK',
+                                item.isTaksitli ? '${item.taksitNo}/${item.taksitSayisi}' : l10n.ccShortBadge,
                                 style: AppTypography.labelSmall.copyWith(
                                   color: _kKrediKartiColor,
                                   fontWeight: FontWeight.bold,

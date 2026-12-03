@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// Firestore `families/{familyId}` dökümanını temsil eden model.
@@ -6,7 +5,9 @@ class FamilyModel {
   const FamilyModel({
     required this.familyId,
     required this.familyName,
-    required this.inviteCode,
+    this.inviteCode = '',
+    this.activeInviteCode,
+    this.activeInviteExpiresAtMs,
     required this.memberUids,
     this.createdAt,
     this.createdBy,
@@ -20,8 +21,14 @@ class FamilyModel {
   /// Ailenin görünen adı (örn. "Yılmaz Ailesi").
   final String familyName;
 
-  /// Aileye katılım için paylaşılabilir 6 haneli benzersiz davet kodu (örn. "AB12CD").
+  /// Eski (kalıcı) davet kodu alanı — geriye dönük uyumluluk için okunur, yeni ailelerde boş bırakılır.
   final String inviteCode;
+
+  /// Sunucu tarafından üretilmiş geçici (15 dk, tek kullanımlık) aktif davet kodu.
+  final String? activeInviteCode;
+
+  /// Aktif davet kodunun bitiş zamanı (epoch milliseconds).
+  final int? activeInviteExpiresAtMs;
 
   /// Aile üyelerinin UID listesi.
   final List<String> memberUids;
@@ -48,7 +55,31 @@ class FamilyModel {
   List<String> get memberIds => memberUids;
   int get memberCount => memberUids.length;
 
+  DateTime? get activeInviteExpiresAt => activeInviteExpiresAtMs != null
+      ? DateTime.fromMillisecondsSinceEpoch(activeInviteExpiresAtMs!)
+      : null;
+
+  bool hasActiveInviteAt(DateTime now) {
+    final code = activeInviteCode?.trim() ?? '';
+    final expMs = activeInviteExpiresAtMs;
+    return code.isNotEmpty && expMs != null && expMs > now.millisecondsSinceEpoch;
+  }
+
+  Duration remainingInviteDurationAt(DateTime now) {
+    final expMs = activeInviteExpiresAtMs;
+    if (expMs == null) return Duration.zero;
+    final diff = expMs - now.millisecondsSinceEpoch;
+    return diff > 0 ? Duration(milliseconds: diff) : Duration.zero;
+  }
+
   bool isOwner(String uid) => createdBy == uid;
+
+  static int? _parseEpochMs(dynamic raw) {
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    if (raw is Timestamp) return raw.millisecondsSinceEpoch;
+    return null;
+  }
 
   // ── Fabrika Metodları ─────────────────────────────────────────────────────
 
@@ -57,41 +88,41 @@ class FamilyModel {
     final members = (map['memberUids'] as List<dynamic>?) ??
         (map['memberIds'] as List<dynamic>?) ??
         [];
+    final rawActiveCode = (map['activeInviteCode'] as String?)?.trim();
+    final rawOwner = (map['ownerId'] as String?)?.trim();
+    final rawCreatedBy = (map['createdBy'] as String?)?.trim();
+    final owner = (rawOwner != null && rawOwner.isNotEmpty)
+        ? rawOwner
+        : (rawCreatedBy != null && rawCreatedBy.isNotEmpty ? rawCreatedBy : null);
 
     return FamilyModel(
       familyId: docId,
       familyName: (map['familyName'] as String?) ?? (map['name'] as String?) ?? 'Evim',
       inviteCode: (map['inviteCode'] as String?) ?? '',
+      activeInviteCode:
+          (rawActiveCode != null && rawActiveCode.isNotEmpty) ? rawActiveCode : null,
+      activeInviteExpiresAtMs: _parseEpochMs(map['activeInviteExpiresAtMs']),
       memberUids: members.map((e) => e.toString()).toList(),
       createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
-      createdBy: (map['createdBy'] as String?) ?? (map['ownerId'] as String?),
+      createdBy: owner,
       isPremium: (map['isPremium'] as bool?) ?? false,
       isAdFree: (map['isAdFree'] as bool?) ?? false,
     );
   }
 
-  /// Kriptografik olarak güvenli 10 haneli benzersiz davet kodu üretir.
-  static String generateInviteCode() {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    final random = Random.secure();
-    return List.generate(10, (_) => chars[random.nextInt(chars.length)]).join();
-  }
-
   // ── Serialization ─────────────────────────────────────────────────────────
 
   /// Firestore'a yazılacak `Map<String, dynamic>` döner.
+  /// Sunucu tarafından yönetilen faturalandırma ve dinamik davet alanları dahil edilmez.
   Map<String, dynamic> toMap() {
     return {
       'familyId': familyId,
       'familyName': familyName,
       'name': familyName,
-      'inviteCode': inviteCode.toUpperCase(),
       'memberUids': memberUids,
       'memberIds': memberUids,
       'createdBy': createdBy,
       'ownerId': createdBy,
-      'isPremium': isPremium,
-      'isAdFree': isAdFree,
       'createdAt': createdAt != null
           ? Timestamp.fromDate(createdAt!)
           : FieldValue.serverTimestamp(),
@@ -104,6 +135,8 @@ class FamilyModel {
     String? familyId,
     String? familyName,
     String? inviteCode,
+    String? activeInviteCode,
+    int? activeInviteExpiresAtMs,
     List<String>? memberUids,
     DateTime? createdAt,
     String? createdBy,
@@ -114,6 +147,9 @@ class FamilyModel {
       familyId: familyId ?? this.familyId,
       familyName: familyName ?? this.familyName,
       inviteCode: inviteCode ?? this.inviteCode,
+      activeInviteCode: activeInviteCode ?? this.activeInviteCode,
+      activeInviteExpiresAtMs:
+          activeInviteExpiresAtMs ?? this.activeInviteExpiresAtMs,
       memberUids: memberUids ?? this.memberUids,
       createdAt: createdAt ?? this.createdAt,
       createdBy: createdBy ?? this.createdBy,
@@ -130,7 +166,7 @@ class FamilyModel {
   @override
   String toString() =>
       'FamilyModel(familyId: $familyId, familyName: $familyName, '
-      'inviteCode: $inviteCode, memberCount: $memberCount)';
+      'memberCount: $memberCount)';
 
   @override
   bool operator ==(Object other) =>

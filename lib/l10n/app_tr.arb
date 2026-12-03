@@ -502,5 +502,822 @@
   "onboardingChip3A": "Gelir / Gider",
   "onboardingChip3B": "SKT & Sıfır İsraf",
   "onboardingChip4A": "Ortak Liste",
-  "onboardingChip4B": "Anlık Senkronize"
+  "onboardingChip4B": "Anlık Senkronize",
+  "errorWithDetails": "Hata: {error}",
+  "@errorWithDetails": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "operationErrorWithDetails": "İşlem sırasında hata oluştu: {error}",
+  "@operationErrorWithDetails": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "closeTooltip": "Kapat",
+  "editTooltip": "Düzenle",
+  "removeTooltip": "Kaldır",
+  "viewLabel": "Görüntüle",
+  "changeLabel": "Değiştir",
+  "requiredField": "Gerekli",
+  "optionalParen": "(İsteğe bağlı)",
+  "okBtn": "Tamam",
+  "understoodBtn": "Anladım",
+  "searchHint": "Ara...",
+  "linkCouldNotOpen": "Bağlantı açılamadı.",
+  "permissionRequiredTitle": "İzin Gerekli",
+  "goToSettings": "Ayarlara Git",
+  "cameraPermissionRequiredDesc": "Fotoğraf çekebilmek için kamera izni gereklidir. Lütfen Ayarlar'dan kamera iznini etkinleştirin.",
+  "galleryPermissionRequiredDesc": "Galeriye erişim izni gereklidir. Lütfen Ayarlar'dan Fotoğraflar iznini etkinleştirin.",
+  "cameraPermissionDeniedDesc": "Fotoğraf çekebilmek için kamera izni kalıcı olarak reddedilmiş. Lütfen ayarlardan izin verin.",
+  "galleryPermissionDeniedDesc": "Galeriye erişim izni kalıcı olarak reddedilmiş. Lütfen ayarlardan izin verin.",
+  "imagePickError": "Görsel seçilirken hata oluştu: {error}",
+  "@imagePickError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "filePickError": "Dosya seçilirken hata oluştu: {error}",
+  "@filePickError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "cameraOption": "📸 Kamera",
+  "galleryOption": "🖼️ Galeri",
+  "pdfDocumentOption": "📄 PDF / Belge",
+  "noDateLabel": "Tarih Yok",
+  "daysOverdueCount": "{count} Gün Geçti",
+  "@daysOverdueCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daysRemainingCount": "{count} Gün Kaldı",
+  "@daysRemainingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editProfileHomeTitle": "Profil ve Ev Bilgilerini Düzenle",
+  "userAndHomeInfoSection": "KULLANICI VE EV BİLGİLERİ",
+  "nameNicknameLabel": "Adınız / Takma Adınız",
+  "nameExampleHint": "Örn: Ahmet Yılmaz",
+  "familyRoleLabel": "Aile İçi Rolünüz",
+  "familyRoleHint": "Örn: Ev Sahibi, Anne, Baba, Ağabey...",
+  "avatarOptionsSection": "AVATAR SEÇENEKLERİ",
+  "saveProfileBtn": "Profil Bilgilerini Kaydet",
+  "enterValidNameWarning": "Lütfen geçerli bir isim girin.",
+  "profileUpdatedToast": "Profil bilgileriniz güncellendi!",
+  "deleteAccountSubNotice": "Not: Hesabınızı silmek aktif App Store / Google Play aboneliklerinizi iptal etmez.",
+  "currentPasswordLabel": "Mevcut Parolanız",
+  "accountDeleteFailed": "Hesap silinemedi: {error}",
+  "@accountDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "inviteCodeCopiedToast": "Davet kodu ({code}) panoya kopyalandı! 📋",
+  "@inviteCodeCopiedToast": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "joinFamilyTitle": "Davet Kodu İle Aileye Katıl",
+  "joinFamilyDesc": "Aile üyenizin sizinle paylaştığı davet kodunu girin.",
+  "inviteCodeRequired": "Davet kodu zorunludur.",
+  "inviteCodeInvalid": "Geçerli bir davet kodu girin.",
+  "inviteCodeExampleHint": "Örn: AB12CD34EF",
+  "joinBtn": "Katıl",
+  "joinedFamilyToast": "Aileye başarıyla katıldınız! 🎉",
+  "noPurchasesToRestore": "Geri yüklenecek etkin bir satın alma bulunamadı.",
+  "restoreError": "Geri yükleme hatası: {error}",
+  "@restoreError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "permissionRequiredAuthTitle": "Yetki Gerekli 🔐",
+  "manageMembersOwnerOnlyDesc": "Aile üyelerini yönetme ve gruptan çıkarma yetkisi sadece ev sahibine (aile kurucusuna) aittir.",
+  "manageMembersTitle": "Aile Üyelerini Yönet 👥",
+  "manageMembersSubtitle": "Ev grubunuzdan çıkarmak istediğiniz üyenin yanındaki sil butonuna dokunabilirsiniz.",
+  "noOtherMembersDesc": "Ev grubunuzda henüz başka üye bulunmuyor.",
+  "removeFromFamilyTooltip": "Aileden Çıkar",
+  "removeMemberConfirmTitle": "Üyeyi Aileden Çıkar",
+  "removeMemberConfirmDesc": "{name} kişisini ev grubunuzdan çıkarmak istediğinizden emin misiniz?",
+  "@removeMemberConfirmDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmRemoveMemberBtn": "Evet, Çıkar",
+  "memberRemovedToast": "👋 {name} aileden çıkarıldı.",
+  "@memberRemovedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeMemberError": "Üye çıkarılırken hata oluştu: {error}",
+  "@removeMemberError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "googleLinkedToast": "🎉 Hesabınız başarıyla Google ile bağlandı!",
+  "appleLinkedToast": "🎉 Hesabınız başarıyla Apple ile bağlandı!",
+  "linkError": "Bağlama hatası: {error}",
+  "@linkError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "invalidEmailShort": "Geçersiz e-posta",
+  "passwordMinHint": "Parola (En az 6 karakter)",
+  "linkBtn": "Bağla",
+  "emailVerificationTitle": "E-posta Doğrulama",
+  "emailVerificationSentBody": "E-posta adresinize onay linki gönderildi. Bağlantıya tıklayıp e-postanızı onayladıktan sonra e-posta ile giriş yapabilirsiniz.",
+  "selectDebtOrCreditWarning": "Lütfen Alacak veya Borç durumunu seçin.",
+  "deleteAccountTitle": "Hesabı Sil",
+  "deleteAccountItemConfirm": "\"{title}\" hesabını silmek istediğinize emin misiniz?",
+  "@deleteAccountItemConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "editAccountTitle": "Hesabı Düzenle",
+  "addNewAccountTitle": "Yeni Hesap Ekle",
+  "accountTypeLabel": "Hesap Türü",
+  "accountNameLabel": "Hesap Adı (örn: Cüzdan, Ahmet Amca)",
+  "balanceAmountLabel": "Bakiye / Tutar",
+  "bankNameOptionalLabel": "Banka Adı (Opsiyonel)",
+  "limitLabel": "Limit",
+  "cutoffDayLabel": "Kesim Günü (örn: 29)",
+  "personTypeLabel": "Kişi Türü",
+  "creditorOption": "Alacaklıyım",
+  "debtorOption": "Borçluyum",
+  "updateAccountBtn": "Hesabı Güncelle",
+  "saveAccountBtn": "Hesabı Kaydet",
+  "accountPaymentMethodLabel": "Hesap / Ödeme Yöntemi",
+  "unspecifiedOption": "Belirtilmemiş",
+  "autoInstallmentPayments": "Otomatik Taksit Ödemeleri",
+  "quickExpenseCardSubtitle": "Hızlı Gider'den girilen kredi kartı harcamaları",
+  "singlePaymentCreditCard": "Peşin • Kredi Kartı",
+  "ccShortBadge": "KK",
+  "spentOnCardThisMonth": "Bu Ay Kredi Kartıyla Harcanan",
+  "nextMonthStatementNote": "Gelecek ay ekstrene yansıyacak",
+  "deleteInstallmentTitle": "Taksit Silinsin mi?",
+  "deleteInstallmentDesc": "Bu harcama {count} taksitli. Tüm {count} taksit kaydı silinecek. Onaylıyor musunuz?",
+  "@deleteInstallmentDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteAllBtn": "Hepsini Sil",
+  "installmentsDeletedToast": "{title} - {count} taksit silindi.",
+  "@installmentsDeletedToast": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "familyOrUserMissingError": "Hata: Aile veya kullanıcı bilgisi bulunamadı.",
+  "creditCardNoFreeBudgetNote": "Kredi kartı harcamaları serbest bütçenizi etkilemez.",
+  "installmentCountLabel": "Taksit Sayısı",
+  "singlePaymentLabel": "Peşin",
+  "installmentsCountOption": "{count} Taksit",
+  "@installmentsCountOption": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "perMonthUnit": "ay",
+  "cardNoteOptionalLabel": "Kart Notu (opsiyonel)",
+  "recurringPaymentTitle": "Tekrarlayan Ödeme",
+  "applyChangeHowDesc": "Bu değişiklik nasıl uygulansın?",
+  "onlyThisRecordBtn": "Sadece Bu Kaydı",
+  "allFutureRecurrencesBtn": "Gelecek Tüm Tekrarları",
+  "deleteRecurringTitle": "Tekrarlayan Kaydı Sil",
+  "deleteRecurringDesc": "\"{title}\" ödeme kaydı silinecek. Nasıl uygulamak istersiniz?",
+  "@deleteRecurringDesc": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAllFutureRecurrencesBtn": "Gelecek Tüm Tekrarları Sil",
+  "deletePaymentRecordTitle": "Ödeme Kaydını Sil",
+  "deletePaymentRecordDesc": "\"{title}\" kaydını silmek istediğinize emin misiniz?",
+  "@deletePaymentRecordDesc": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "markAsCollected": "Tahsil Edildi Olarak İşaretle",
+  "repeatMonthlyNotice": "Seçilen tarihten itibaren her ay otomatik eklenir.",
+  "durationMonthsLabel": "Kaç Ay Sürecek?",
+  "monthsCountOption": "{count} Ay",
+  "@monthsCountOption": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "months12Option": "12 Ay (1 Yıl)",
+  "months24MaxOption": "24 Ay (2 Yıl - Maks)",
+  "budgetNameExampleHint": "Örn: Tatil Fonu, Araç Bakımı...",
+  "limitWithCurrencyHint": "Limit ({symbol})",
+  "@limitWithCurrencyHint": {
+    "placeholders": {
+      "symbol": {
+        "type": "String"
+      }
+    }
+  },
+  "warrantyStatusExpired": "Süresi Doldu",
+  "warrantyStatusUpcoming": "Yaklaşıyor",
+  "warrantyStatusActive": "Aktif",
+  "yearsMonthsLeft": "{years} Yıl, {months} Ay Kaldı",
+  "@yearsMonthsLeft": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "yearsLeft": "{years} Yıl Kaldı",
+  "@yearsLeft": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "monthsDaysLeft": "{months} Ay, {days} Gün Kaldı",
+  "@monthsDaysLeft": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "monthsLeft": "{months} Ay Kaldı",
+  "@monthsLeft": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "warrantyFilterAll": "Tümü ({count})",
+  "@warrantyFilterAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "warrantyFilterActive": "Aktif ({count})",
+  "@warrantyFilterActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "warrantyFilterUpcoming": "Yaklaşanlar ({count})",
+  "@warrantyFilterUpcoming": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "warrantyFilterExpired": "Süresi Dolanlar ({count})",
+  "@warrantyFilterExpired": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "warrantiesLoadError": "Garanti kayıtları yüklenemedi.",
+  "invoiceAvailable": "Fatura Mevcut",
+  "noInvoice": "Fatura Yok",
+  "openInvoice": "Faturayı Aç",
+  "purchaseDateUpper": "ALIŞ TARİHİ",
+  "warrantyEndUpper": "GARANTİ BİTİŞ",
+  "iconKitchen": "Buzdolabı/Mutfak",
+  "iconAppliances": "Beyaz Eşya",
+  "iconVacuum": "Süpürge",
+  "iconSmallAppliance": "Küçük Ev Aleti",
+  "iconOther": "Diğer",
+  "iconBeverage": "İçecek",
+  "iconDairy": "Süt Ürünleri",
+  "iconPreparedFood": "Hazır Yemek",
+  "iconProcessed": "İşlenmiş",
+  "noFileOrLinkError": "Görüntülenecek dosya veya bağlantı bulunamadı.",
+  "documentAccessError": "Belgeye erişilemedi veya yetkiniz yok.",
+  "invoiceLinkOpenError": "Fatura / Belge bağlantısı açılamadı.",
+  "localFileMissingError": "Cihazdaki dosya bulunamadı veya silinmiş.",
+  "fileOpenError": "Dosya açılırken hata oluştu: {error}",
+  "@fileOpenError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "selectInvoiceOrDocTitle": "Fatura / Belge Görseli Seç",
+  "takePhotoOption": "📸 Kamera ile Çek",
+  "chooseFromGalleryOption": "🖼️ Galeriden Seç",
+  "selectPdfDocOption": "📄 PDF / Belge Seç",
+  "invoiceDocumentLabel": "Fatura / Belge",
+  "invoiceDocumentDefault": "Fatura Belgesi",
+  "deleteExpiredConfirmDesc": "Süresi dolmuş {count} ürünü kalıcı olarak silmek istediğinizden emin misiniz?",
+  "@deleteExpiredConfirmDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dataLoadError": "Veriler yüklenemedi.",
+  "addedToShoppingListToast": "\"{title}\" alışveriş listesine eklendi.",
+  "@addedToShoppingListToast": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "fridgeDefaultLocation": "Buzdolabı",
+  "generalDefaultBrand": "Genel",
+  "storeDefaultName": "Mağaza",
+  "oneUnitLabel": "1 Adet",
+  "daysOverdueShort": "{count} Günü Geçti",
+  "@daysOverdueShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todayExclamation": "Bugün!",
+  "periodicMaintenanceTwoLines": "Periyodik Bakım\nTakibi",
+  "emailVerifiedSuccessToast": "E-posta adresiniz başarıyla doğrulandı! 🎉",
+  "emailNotVerifiedYetToast": "E-posta henüz doğrulanmamış. Lütfen gelen kutunuzu veya spam klasörünüzü kontrol edin.",
+  "verificationCheckError": "Kontrol sırasında hata oluştu: {error}",
+  "@verificationCheckError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "verificationResentToast": "Doğrulama e-postası tekrar gönderildi! 📧 Gelen kutunuzu kontrol edin.",
+  "emailSendFailed": "E-posta gönderilemedi.",
+  "tooManyRequestsError": "Çok fazla istek atıldı. Lütfen biraz bekleyip tekrar deneyin.",
+  "verifyEmailTitle": "E-posta Adresinizi Doğrulayın",
+  "verifyEmailSentTo": "{email} adresine bir doğrulama bağlantısı gönderdik.",
+  "@verifyEmailSentTo": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyEmailSentGeneric": "Hesabınıza bir doğrulama bağlantısı gönderdik.",
+  "verifyEmailInstruction": "Lütfen e-postanızdaki bağlantıya tıklayarak hesabınızı onaylayın.",
+  "iveVerifiedCheckBtn": "Doğruladım / Kontrol Et",
+  "sendingLabel": "Gönderiliyor...",
+  "resendEmailBtn": "Tekrar Mail Gönder",
+  "backToLoginBtn": "Farklı Hesap / Giriş Ekranına Dön",
+  "registerNameHint": "Ahmet Yılmaz",
+  "registerPasswordHint": "En az 6 karakter",
+  "paywallOfferingsNull": "Abonelik paketleri yüklenemedi. Lütfen bağlantınızı kontrol edip tekrar deneyin.",
+  "paywallNoCurrentOffering": "Aktif bir abonelik paketi bulunamadı.",
+  "paywallMissingPackages": "Yıllık veya aylık paket bilgisi alınamadı.",
+  "paywallPackageError": "Paket hatası: {details}",
+  "@paywallPackageError": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentFailedError": "Ödeme gerçekleştirilemedi: {error}",
+  "@paymentFailedError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "restoreFailedError": "Geri yükleme işlemi başarısız: {error}",
+  "@restoreFailedError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "defaultAnnualPrice": "₺249.99 / Yıl",
+  "defaultMonthlyPrice": "₺29.99 / Ay",
+  "vaultPasswordsSubLabel": "🔑 Şifre & Kodlar",
+  "vaultWifiSubLabel": "📶 Wi-Fi & Ağ",
+  "vaultInstallationSubLabel": "⚡ Tesisat & Abonelik",
+  "vaultGeneralSubLabel": "ℹ️ Genel Ev Bilgisi",
+  "contactUpdatedToast": "Numara güncellendi! ✅",
+  "contactAddedToast": "Yeni numara eklendi! ✅",
+  "callFailedCopiedToast": "Arama başlatılamadı, telefon kopyalandı! 📋 ({phone})",
+  "@callFailedCopiedToast": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneCopiedToast": "Telefon kopyalandı: {phone}",
+  "@phoneCopiedToast": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "contactCopiedToast": "Numara kopyalandı! 📋 ({phone})",
+  "@contactCopiedToast": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "docNoFileAttached": "Bu belgeye ait ekli bir dosya bulunmuyor.",
+  "docOpenError": "Belge açılırken hata oluştu: {error}",
+  "@docOpenError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "docCopiedToast": "Belge bilgileri panoya kopyalandı! 📋",
+  "openViewTooltip": "Aç / Görüntüle",
+  "shareDownloadTooltip": "Paylaş / İndir",
+  "existingFileLabel": "Mevcut dosya",
+  "valuePrefix": "Değer: ",
+  "infoCopiedToast": "Bilgi kopyalandı! 📋 ({value})",
+  "@infoCopiedToast": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "maintenanceNameRequired": "Bakım adı zorunludur.",
+  "maintenanceAddedToast": "Bakım görevi eklendi! 🛠️",
+  "recipesTitle": "Yemek Tarifleri",
+  "recipesSubtitle": "Ailenizin tariflerini saklayın, tek tıkla malzemeleri alışveriş listesine aktarın.",
+  "addRecipeBtn": "Tarif Ekle",
+  "recipesLoadError": "Tarifler yüklenemedi.",
+  "searchRecipeHint": "Tarif veya malzeme ara...",
+  "noRecipesYetTitle": "Henüz Tarif Eklenmedi",
+  "noRecipesFoundTitle": "Tarif Bulunamadı",
+  "addFirstRecipeDesc": "İlk aile tarifinizi eklemek için \"Tarif Ekle\" butonuna dokunun.",
+  "selectAtLeastOneIngredient": "Lütfen alışveriş listesine eklenecek en az bir malzeme seçin.",
+  "ingredientsAddedToShoppingToast": "{count} malzeme Alışveriş Listesine eklendi! 🛒",
+  "@ingredientsAddedToShoppingToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteRecipeTitle": "Tarifi Sil",
+  "deleteRecipeConfirm": "\"{title}\" tarifini silmek istediğinize emin misiniz?",
+  "@deleteRecipeConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeFetchError": "Tarif bilgisi alınamadı: {error}",
+  "@recipeFetchError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "recipeNotFound": "Tarif bulunamadı.",
+  "ingredientsCountHeader": "Malzemeler ({count})",
+  "@ingredientsCountHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deselectAll": "Seçimleri Kaldır",
+  "selectAll": "Tümünü Seç",
+  "addIngredientsToShoppingBtn": "Malzemeleri Alışveriş Listesine Ekle",
+  "preparationHeader": "Hazırlanışı",
+  "noStepsAdded": "Hazırlanış adımları eklenmemiş.",
+  "prepLabel": "Hazırlama",
+  "cookLabel": "Pişirme",
+  "servingsLabel": "Porsiyon",
+  "minutesShort": "dk",
+  "servingsUnit": "{count} Kişi",
+  "@servingsUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "servingsCardUnit": "{count} Kişilik",
+  "@servingsCardUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ingredientsCardUnit": "{count} Malzeme",
+  "@ingredientsCardUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addAtLeastOneIngredient": "Lütfen en az bir malzeme ekleyin.",
+  "editRecipeTitle": "Tarifi Düzenle",
+  "newRecipeTitle": "Yeni Tarif Ekle",
+  "recipeNameLabel": "Tarif Adı",
+  "recipeNameHint": "Örn: Mercimek Çorbası, Karnıyarık...",
+  "recipeNameRequired": "Tarif adı zorunludur.",
+  "recipeDescOptional": "Açıklama (İsteğe Bağlı)",
+  "recipeDescHint": "Kısa bilgi...",
+  "prepTimeMinLabel": "Hazırlama (dk)",
+  "cookTimeMinLabel": "Pişirme (dk)",
+  "imageUrlOptionalLabel": "Görsel URL (İsteğe Bağlı)",
+  "ingredientsLabel": "Malzemeler",
+  "addIngredientBtn": "Malzeme Ekle",
+  "ingredientNameHint": "Malzeme adı (örn: Un)",
+  "ingredientAmountHint": "Miktar (örn: 2)",
+  "ingredientUnitHint": "Birim (su bardağı)",
+  "preparationStepsHeader": "Hazırlanış Adımları",
+  "addStepBtn": "Adım Ekle",
+  "stepDescHint": "{step}. Adım açıklaması...",
+  "@stepDescHint": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "createRecipeBtn": "Tarifi Oluştur",
+  "recipeCatMain": "Ana Yemek",
+  "recipeCatSoup": "Çorba",
+  "recipeCatDessert": "Tatlı",
+  "recipeCatSalad": "Salata",
+  "recipeCatBreakfast": "Kahvaltılık",
+  "recipeCatPastry": "Hamur İşi",
+  "recipeCatSnack": "Atıştırmalık",
+  "shoppingListLoadError": "Liste yüklenemedi.",
+  "installmentsProgress": "{current}. taksit / {total} taksit",
+  "@installmentsProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "savedInstallmentsToast": "{count} taksit olarak kaydedildi!",
+  "@savedInstallmentsToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "monthlyInstallmentBreakdown": "{count} × {amount} {currency} / ay",
+  "@monthlyInstallmentBreakdown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfTransactionDetailsHeader": "İşlem Detayları ({count} Kalem)",
+  "@pdfTransactionDetailsHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifExpExpiredBody": "{title} ürününün son kullanma tarihi bugün doluyor! ({location})",
+  "@notifExpExpiredBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "notifExpSoonBody": "{title} ürününün son kullanma tarihine {days} gün kaldı. ({location})",
+  "@notifExpSoonBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "notifWarrantyExpiredBody": "{name} ({brand}) ürününün garantisi bugün doluyor!",
+  "@notifWarrantyExpiredBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "notifWarrantySoonBody": "{name} ({brand}) ürününün garantisinin bitmesine {days} gün kaldı.",
+  "@notifWarrantySoonBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "brand": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "notifMaintenanceTodayBody": "{title} için bakım günü bugün!",
+  "@notifMaintenanceTodayBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifMaintenanceSoonBody": "{title} periyodik bakıma {days} gün kaldı.",
+  "@notifMaintenanceSoonBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteCodeNotFoundError": "Girdiğiniz \"{code}\" davet koduna ait bir ev bulunamadı.",
+  "@inviteCodeNotFoundError": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseAddedToast": "Harcama eklendi!",
+  "cardNoteHint": "Örn: Bonus, World, QNB...",
+  "pdfReportTitle": "Ev Asistanı - Finans ve Nakit Akış Raporu",
+  "pdfColTitle": "İşlem Başlığı",
+  "pdfColType": "Tür",
+  "pdfColCategory": "Kategori",
+  "pdfColAmount": "Tutar",
+  "pdfColStatus": "Durum",
+  "pdfColDate": "Tarih",
+  "pdfStatusPaid": "Ödendi",
+  "pdfStatusPending": "Bekliyor",
+  "pdfReportFileName": "Ev_Asistani_Finans_Raporu.pdf",
+  "incomeLabel": "Gelir",
+  "expenseLabel": "Gider",
+  "homeFallbackTitle": "Evim",
+  "proCashFlowBannerTitle": "Serbest Nakit Akışını Görmek İçin PRO'ya Geç",
+  "proCashFlowBannerSubtitle": "Aylık net nakit akışınızı ve kullanılabilir bütçenizi anlık grafiklerle takip edin.",
+  "notifExpirationChannelName": "Son Kullanma Tarihi Uyarıları",
+  "notifExpirationChannelDesc": "Son kullanma tarihi yaklaşan ürünler için zamanlanmış uyarılar.",
+  "notifWarrantyChannelName": "Garanti Bitiş Uyarıları",
+  "notifWarrantyChannelDesc": "Garanti süresi dolmak üzere olan ürünler için zamanlanmış uyarılar.",
+  "notifMaintenanceChannelName": "Periyodik Bakım Uyarıları",
+  "notifMaintenanceChannelDesc": "Yaklaşan periyodik bakımlar için zamanlanmış uyarılar.",
+  "notifExpExpiredTitle": "⚠️ Son Kullanma Tarihi Doldu!",
+  "notifExpSoonTitle": "⏳ SKT Yaklaşıyor!",
+  "notifWarrantyExpiredTitle": "⚠️ Garanti Süresi Bitti!",
+  "notifWarrantySoonTitle": "🛡️ Garanti Bitişi Yaklaşıyor!",
+  "notifMaintenanceTitle": "🛠️ Periyodik Bakım Hatırlatıcısı",
+  "roleOwnerLabel": "Ev Sahibi",
+  "roleAdminLabel": "Yönetici",
+  "roleMemberLabel": "Üye",
+  "emailNotVerifiedSignInError": "Lütfen önce e-posta adresinize gönderilen onay bağlantısına tıklayın.",
+  "invalidInviteCodeError": "Geçersiz davet kodu.",
+  "iconPhone": "Telefon",
+  "iconAc": "Klima",
+  "iconCamera": "Kamera",
+  "iconAudio": "Ses Sistemi",
+  "iconWatch": "Saat/Wearable",
+  "iconMeat": "Et",
+  "iconEgg": "Yumurta",
+  "iconSauce": "Sos",
+  "iconVegetable": "Sebze",
+  "iconBread": "Ekmek",
+  "iconCheese": "Peynir",
+  "iconFruit": "Meyve",
+  "generateNewInviteCode": "Yeni Davet Kodu Oluştur",
+  "copyInviteCode": "Davet Kodunu Kopyala",
+  "inviteCodeExpiresIn": "Kalan süre: {time}",
+  "@inviteCodeExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteCodeExpiredLabel": "Davet kodunun süresi doldu",
+  "noActiveInviteCode": "Henüz aktif davet kodu yok. 15 dakika geçerli tek kullanımlık kod oluşturun.",
+  "inviteCodeSingleUseHint": "Tek kullanımlıktır • Yeni kod eskisini geçersiz kılar",
+  "inviteCodeOwnerOnlyHint": "Davet kodunu yalnızca aile sahibi oluşturabilir.",
+  "inviteCodeGeneratedToast": "Yeni davet kodu oluşturuldu (15 dk geçerli).",
+  "inviteCodeExpiredError": "Bu davet kodunun süresi dolmuş. Aile sahibinden yeni bir kod isteyin.",
+  "inviteCodeUsedError": "Bu davet kodu daha önce kullanılmış. Aile sahibinden yeni bir kod isteyin.",
+  "inviteCodeInvalidError": "Geçersiz davet kodu. Kodu kontrol edip tekrar deneyin.",
+  "inviteAlreadyInFamilyError": "Zaten başka bir ailenin üyesisiniz. Önce mevcut aileden ayrılın.",
+  "inviteAlreadyMemberError": "Zaten bu ailenin üyesisiniz.",
+  "inviteRateLimitedError": "Çok fazla deneme yaptınız. Lütfen biraz bekleyip tekrar deneyin.",
+  "inviteOwnerOnlyError": "Bu işlemi yalnızca aile sahibi yapabilir."
 }

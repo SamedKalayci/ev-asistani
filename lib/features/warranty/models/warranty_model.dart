@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/icon_helper.dart';
+import '../../../l10n/app_localizations.dart';
 
 // ── Enums ─────────────────────────────────────────────────────────────────────
 
@@ -137,6 +139,46 @@ class WarrantyModel {
 
   String get purchaseDateText => _formatDate(purchaseDate);
   String get warrantyEndDateText => _formatDate(warrantyEndDate);
+
+  String localizedStatusText(AppLocalizations l10n) {
+    switch (status) {
+      case WarrantyStatus.expired:
+        return l10n.warrantyStatusExpired;
+      case WarrantyStatus.upcoming:
+        return l10n.warrantyStatusUpcoming;
+      case WarrantyStatus.active:
+        return l10n.warrantyStatusActive;
+    }
+  }
+
+  String localizedRemainingText(AppLocalizations l10n) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final wDate = DateTime(warrantyEndDate.year, warrantyEndDate.month, warrantyEndDate.day);
+    final remainingDays = wDate.difference(today).inDays;
+
+    if (remainingDays < 0) {
+      return l10n.warrantyStatusExpired;
+    } else if (remainingDays <= 60) {
+      final months = (remainingDays / 30).floor();
+      final days = remainingDays % 30;
+      if (months > 0) {
+        return days > 0 ? l10n.monthsDaysLeft(months, days) : l10n.monthsLeft(months);
+      }
+      return l10n.daysRemainingCount(days);
+    } else {
+      final years = (remainingDays / 365).floor();
+      final months = ((remainingDays % 365) / 30).floor();
+      if (years > 0) {
+        return months > 0 ? l10n.yearsMonthsLeft(years, months) : l10n.yearsLeft(years);
+      }
+      return l10n.monthsLeft(months);
+    }
+  }
+
+  static String localizedDate(BuildContext context, DateTime d) {
+    return DateFormat.yMMMMd(Localizations.localeOf(context).toString()).format(d);
+  }
 
   static String _formatDate(DateTime d) {
     const months = [

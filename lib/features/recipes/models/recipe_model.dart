@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../l10n/app_localizations.dart';
 
 /// Tarif malzemesi modeli.
 class RecipeIngredientModel {
@@ -103,6 +104,27 @@ class RecipeModel {
 
   /// Toplam süre (hazırlama + pişirme).
   int get totalTimeMinutes => prepTimeMinutes + cookTimeMinutes;
+
+  static String localizedCategory(String category, AppLocalizations l10n) {
+    switch (category) {
+      case 'Ana Yemek':
+        return l10n.recipeCatMain;
+      case 'Çorba':
+        return l10n.recipeCatSoup;
+      case 'Tatlı':
+        return l10n.recipeCatDessert;
+      case 'Salata':
+        return l10n.recipeCatSalad;
+      case 'Kahvaltılık':
+        return l10n.recipeCatBreakfast;
+      case 'Hamur İşi':
+        return l10n.recipeCatPastry;
+      case 'Atıştırmalık':
+        return l10n.recipeCatSnack;
+      default:
+        return category;
+    }
+  }
 
   factory RecipeModel.fromMap(Map<String, dynamic> map, String docId) {
     final rawIngredients = map['ingredients'] as List<dynamic>? ?? [];

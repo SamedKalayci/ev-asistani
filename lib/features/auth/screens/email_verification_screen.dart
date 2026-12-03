@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_shadows.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../router/app_router.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../profile/providers/family_provider.dart';
@@ -34,9 +35,10 @@ class _EmailVerificationScreenState
 
         if (updatedUser != null && updatedUser.emailVerified) {
           if (mounted) {
+            final l10n = AppLocalizations.of(context)!;
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('E-posta adresiniz başarıyla doğrulandı! 🎉'),
+              SnackBar(
+                content: Text(l10n.emailVerifiedSuccessToast),
                 backgroundColor: AppColors.primary,
                 behavior: SnackBarBehavior.floating,
               ),
@@ -48,11 +50,10 @@ class _EmailVerificationScreenState
       }
 
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'E-posta henüz doğrulanmamış. Lütfen gelen kutunuzu veya spam klasörünüzü kontrol edin.',
-            ),
+          SnackBar(
+            content: Text(l10n.emailNotVerifiedYetToast),
             backgroundColor: AppColors.tertiary,
             behavior: SnackBarBehavior.floating,
           ),
@@ -60,9 +61,10 @@ class _EmailVerificationScreenState
       }
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Kontrol sırasında hata oluştu: $e'),
+            content: Text(l10n.verificationCheckError(e)),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -82,11 +84,10 @@ class _EmailVerificationScreenState
       if (user != null) {
         await user.sendEmailVerification();
         if (mounted) {
+          final l10n = AppLocalizations.of(context)!;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Doğrulama e-postası tekrar gönderildi! 📧 Gelen kutunuzu kontrol edin.',
-              ),
+            SnackBar(
+              content: Text(l10n.verificationResentToast),
               backgroundColor: AppColors.primary,
               behavior: SnackBarBehavior.floating,
             ),
@@ -95,9 +96,10 @@ class _EmailVerificationScreenState
       }
     } on FirebaseAuthException catch (e) {
       if (mounted) {
-        String message = 'E-posta gönderilemedi.';
+        final l10n = AppLocalizations.of(context)!;
+        String message = l10n.emailSendFailed;
         if (e.code == 'too-many-requests') {
-          message = 'Çok fazla istek atıldı. Lütfen biraz bekleyip tekrar deneyin.';
+          message = l10n.tooManyRequestsError;
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -109,9 +111,10 @@ class _EmailVerificationScreenState
       }
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata: $e'),
+            content: Text(l10n.errorWithDetails(e)),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -135,6 +138,7 @@ class _EmailVerificationScreenState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final user = FirebaseAuth.instance.currentUser;
     final email = user?.email ?? '';
 
@@ -173,7 +177,7 @@ class _EmailVerificationScreenState
                   const SizedBox(height: AppSpacing.lg),
 
                   Text(
-                    'E-posta Adresinizi Doğrulayın',
+                    l10n.verifyEmailTitle,
                     style: AppTypography.displayMedium.copyWith(
                       color: colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
@@ -184,8 +188,8 @@ class _EmailVerificationScreenState
 
                   Text(
                     email.isNotEmpty
-                        ? '$email adresine bir doğrulama bağlantısı gönderdik.'
-                        : 'Hesabınıza bir doğrulama bağlantısı gönderdik.',
+                        ? l10n.verifyEmailSentTo(email)
+                        : l10n.verifyEmailSentGeneric,
                     style: AppTypography.bodyLarge.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -194,7 +198,7 @@ class _EmailVerificationScreenState
                   const SizedBox(height: AppSpacing.xs),
 
                   Text(
-                    'Lütfen e-postanızdaki bağlantıya tıklayarak hesabınızı onaylayın.',
+                    l10n.verifyEmailInstruction,
                     style: AppTypography.bodyMedium.copyWith(
                       color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
                     ),
@@ -205,7 +209,7 @@ class _EmailVerificationScreenState
 
                   // Button 1: Check verification status
                   PrimaryButton(
-                    text: 'Doğruladım / Kontrol Et',
+                    text: l10n.iveVerifiedCheckBtn,
                     icon: Icons.refresh_rounded,
                     isLoading: _isChecking,
                     onPressed: _checkVerificationStatus,
@@ -227,8 +231,8 @@ class _EmailVerificationScreenState
                           )
                         : const Icon(Icons.send_rounded, size: 20),
                     label: Text(_isResending
-                        ? 'Gönderiliyor...'
-                        : 'Tekrar Mail Gönder'),
+                        ? l10n.sendingLabel
+                        : l10n.resendEmailBtn),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
                         vertical: AppSpacing.md,
@@ -245,7 +249,7 @@ class _EmailVerificationScreenState
                   TextButton.icon(
                     onPressed: _signOutAndReturn,
                     icon: const Icon(Icons.logout_rounded, size: 18),
-                    label: const Text('Farklı Hesap / Giriş Ekranına Dön'),
+                    label: Text(l10n.backToLoginBtn),
                     style: TextButton.styleFrom(
                       foregroundColor: colorScheme.onSurfaceVariant,
                     ),

@@ -1,7 +1,11 @@
+import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import '../../l10n/app_localizations.dart';
+import '../providers/locale_provider.dart';
 
 /// Firebase Authentication işlemlerini yöneten servis.
 ///
@@ -13,6 +17,19 @@ class AuthService {
   AuthService(this._auth);
 
   final FirebaseAuth _auth;
+
+  Future<AppLocalizations> _loadL10n() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedCode = prefs.getString('app_locale');
+      final code = (savedCode != null && LocaleNotifier.supportedLanguages.contains(savedCode))
+          ? savedCode
+          : LocaleNotifier.defaultLocaleForDevice().languageCode;
+      return lookupAppLocalizations(Locale(code));
+    } catch (_) {
+      return lookupAppLocalizations(LocaleNotifier.defaultLocaleForDevice());
+    }
+  }
 
   // ── Streams ──────────────────────────────────────────────────────────────
 
@@ -60,10 +77,10 @@ class AuthService {
     final user = credential.user;
     if (user != null && !user.emailVerified) {
       await _auth.signOut();
+      final l10n = await _loadL10n();
       throw FirebaseAuthException(
         code: 'email-not-verified',
-        message:
-            'Lütfen önce e-posta adresinize gönderilen onay bağlantısına tıklayın.',
+        message: l10n.emailNotVerifiedSignInError,
       );
     }
     return credential;

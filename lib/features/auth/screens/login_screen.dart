@@ -85,7 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata: $e'),
+            content: Text(AppLocalizations.of(context)!.errorWithDetails(e)),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -176,7 +176,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata: $e'),
+            content: Text(AppLocalizations.of(context)!.errorWithDetails(e)),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -223,7 +223,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata: $e'),
+            content: Text(AppLocalizations.of(context)!.errorWithDetails(e)),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -254,21 +254,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _buildLanguageOption(ctx, 'tr', '🇹🇷 ${l10n.turkish}', currentLocale.languageCode == 'tr'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'en', '🇬🇧 ${l10n.english}', currentLocale.languageCode == 'en'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'de', '🇩🇪 ${l10n.german}', currentLocale.languageCode == 'de'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'es', '🇪🇸 ${l10n.spanish}', currentLocale.languageCode == 'es'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'fr', '🇫🇷 ${l10n.french}', currentLocale.languageCode == 'fr'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'az', '🇦🇿 ${l10n.azerbaijani}', currentLocale.languageCode == 'az'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'el', '🇬🇷 ${l10n.greek}', currentLocale.languageCode == 'el'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'pt', '🇧🇷 ${l10n.portuguese}', currentLocale.languageCode == 'pt'),
+                for (int i = 0; i < LocaleNotifier.activeLanguages.length; i++) ...[
+                  if (i > 0) const Divider(height: 1),
+                  _buildLanguageOption(
+                    ctx,
+                    LocaleNotifier.activeLanguages[i].code,
+                    LocaleNotifier.activeLanguages[i].displayLabel,
+                    currentLocale.languageCode == LocaleNotifier.activeLanguages[i].code,
+                  ),
+                ],
               ],
             ),
           ),
@@ -309,17 +303,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Widget _buildLanguageSelectorButton(ColorScheme colorScheme) {
     final currentLocale = ref.watch(localeProvider);
-    final flag = switch (currentLocale.languageCode) {
-      'en' => '🇬🇧 EN',
-      'de' => '🇩🇪 DE',
-      'es' => '🇪🇸 ES',
-      'fr' => '🇫🇷 FR',
-      'az' => '🇦🇿 AZ',
-      'el' => '🇬🇷 EL',
-      'pt' => '🇧🇷 PT',
-      'tr' => '🇹🇷 TR',
-      _ => '🌐 ${currentLocale.languageCode.toUpperCase()}',
-    };
+    final flag = LocaleNotifier.languageForCode(currentLocale.languageCode).shortLabel;
 
     return Material(
       color: Colors.transparent,
@@ -417,7 +401,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Hata: $e'),
+                        content: Text(AppLocalizations.of(context)!.errorWithDetails(e)),
                         backgroundColor: AppColors.error,
                         behavior: SnackBarBehavior.floating,
                       ),

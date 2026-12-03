@@ -17,11 +17,10 @@ class QuickNotesManagementPage extends ConsumerStatefulWidget {
   const QuickNotesManagementPage({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const QuickNotesManagementPage(),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const QuickNotesManagementPage(),
+      ),
     );
   }
 
@@ -65,199 +64,217 @@ class _QuickNotesManagementPageState
     final colorScheme = Theme.of(context).colorScheme;
     final notesAsync = ref.watch(quickNotesProvider);
     final List<QuickNoteModel> notes = notesAsync.valueOrNull ?? [];
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final l10n = AppLocalizations.of(context)!;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.85,
-      ),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.lg,
-        AppSpacing.xl,
-        AppSpacing.xl + bottomInset,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Sürükleme çubuğu
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: colorScheme.outlineVariant,
-                borderRadius: AppRadius.borderFull,
-              ),
-            ),
+    return Scaffold(
+      backgroundColor: colorScheme.surface,
+      appBar: AppBar(
+        title: Text(
+          l10n.recurringExpenses,
+          style: AppTypography.titleLarge.copyWith(
+            color: colorScheme.onSurface,
+            fontWeight: FontWeight.w700,
           ),
-          const SizedBox(height: AppSpacing.lg),
-
-          // Başlık
-          Row(
+        ),
+        backgroundColor: colorScheme.surface,
+        elevation: 0,
+        scrolledUnderElevation: 1,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.pageHorizontal,
+            vertical: AppSpacing.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-                  borderRadius: AppRadius.borderMd,
-                ),
-                child: Icon(Icons.tips_and_updates_rounded,
-                    color: colorScheme.primary),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Text(
-                l10n.recurringExpenses,
-                style: AppTypography.headlineSmall
-                    .copyWith(fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Padding(
-            padding: const EdgeInsets.only(left: 52),
-            child: Text(
-              l10n.recurringExpensesDesc,
-              style: AppTypography.bodySmall
-                  .copyWith(color: colorScheme.onSurfaceVariant),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-
-          // Yeni not ekleme alanı
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: _controller,
-                decoration: InputDecoration(
-                  labelText: l10n.templateNameLabel,
-                  hintText: l10n.templateNameHint,
-                  border: OutlineInputBorder(
-                      borderRadius: AppRadius.borderMd),
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-                ),
-                textInputAction: TextInputAction.next,
-              ),
-              const SizedBox(height: AppSpacing.sm),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primaryContainer.withValues(alpha: 0.3),
+                      borderRadius: AppRadius.borderMd,
+                    ),
+                    child: Icon(
+                      Icons.tips_and_updates_rounded,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: DropdownButtonFormField<FinanceCategory>(
-                      value: _selectedCategory,
-                      decoration: InputDecoration(
-                        labelText: l10n.categoryLabel,
-                        border: OutlineInputBorder(
-                            borderRadius: AppRadius.borderMd),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-                      ),
-                      items: FinanceCategory.walletCategories.map((cat) {
-                        return DropdownMenuItem(
-                          value: cat,
-                          child: Row(
-                            children: [
-                              Icon(cat.icon, size: 16, color: colorScheme.onSurfaceVariant),
-                              const SizedBox(width: AppSpacing.sm),
-                              Text(cat.localizedName(context), style: AppTypography.bodyMedium),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() => _selectedCategory = val);
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  FilledButton(
-                    onPressed: _isSaving ? null : _addNote,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      minimumSize: const Size(48, 48),
-                    ),
-                    child: _isSaving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.add_rounded),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-
-          // Not listesi
-          if (notes.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-              child: Center(
-                child: Column(
-                  children: [
-                    Icon(Icons.note_add_outlined,
-                        size: 40, color: colorScheme.onSurfaceVariant),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      l10n.noTemplatesYet,
-                      style: AppTypography.bodyMedium
-                          .copyWith(color: colorScheme.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: notes.length,
-                separatorBuilder: (_, __) => Divider(
-                    height: 1,
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.3)),
-                itemBuilder: (ctx, i) {
-                  final note = notes[i];
-                  return ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm),
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primary.withValues(alpha: 0.1),
-                        borderRadius: AppRadius.borderSm,
-                      ),
-                      child: Icon(note.category.icon,
-                          size: 18, color: colorScheme.primary),
-                    ),
-                    title: Text(note.title, style: AppTypography.bodyMedium),
-                    subtitle: Text(
-                      note.category.localizedName(context),
-                      style: AppTypography.labelSmall.copyWith(
+                    child: Text(
+                      l10n.recurringExpensesDesc,
+                      style: AppTypography.bodySmall.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    trailing: IconButton(
-                      icon: Icon(Icons.delete_outline_rounded,
-                          size: 20, color: AppColors.error),
-                      onPressed: () => _deleteNote(note.id),
-                      tooltip: l10n.delete,
-                    ),
-                  );
-                },
+                  ),
+                ],
               ),
-            ),
-        ],
+              const SizedBox(height: AppSpacing.xl),
+
+              // Yeni not ekleme alanı
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    controller: _controller,
+                    decoration: InputDecoration(
+                      labelText: l10n.templateNameLabel,
+                      hintText: l10n.templateNameHint,
+                      border: OutlineInputBorder(
+                        borderRadius: AppRadius.borderMd,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                    ),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<FinanceCategory>(
+                          value: _selectedCategory,
+                          decoration: InputDecoration(
+                            labelText: l10n.categoryLabel,
+                            border: OutlineInputBorder(
+                              borderRadius: AppRadius.borderMd,
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
+                            ),
+                          ),
+                          items: FinanceCategory.walletCategories.map((cat) {
+                            return DropdownMenuItem(
+                              value: cat,
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    cat.icon,
+                                    size: 16,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Text(
+                                    cat.localizedName(context),
+                                    style: AppTypography.bodyMedium,
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() => _selectedCategory = val);
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      FilledButton(
+                        onPressed: _isSaving ? null : _addNote,
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          minimumSize: const Size(48, 48),
+                        ),
+                        child: _isSaving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.add_rounded),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+
+              // Not listesi
+              if (notes.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.note_add_outlined,
+                          size: 40,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          l10n.noTemplatesYet,
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: notes.length,
+                  separatorBuilder: (_, __) => Divider(
+                    height: 1,
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+                  ),
+                  itemBuilder: (ctx, i) {
+                    final note = notes[i];
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                      ),
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary.withValues(alpha: 0.1),
+                          borderRadius: AppRadius.borderSm,
+                        ),
+                        child: Icon(
+                          note.category.icon,
+                          size: 18,
+                          color: colorScheme.primary,
+                        ),
+                      ),
+                      title: Text(note.title, style: AppTypography.bodyMedium),
+                      subtitle: Text(
+                        note.category.localizedName(context),
+                        style: AppTypography.labelSmall.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      trailing: IconButton(
+                        icon: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 20,
+                          color: AppColors.error,
+                        ),
+                        onPressed: () => _deleteNote(note.id),
+                        tooltip: l10n.delete,
+                      ),
+                    );
+                  },
+                ),
+              const SizedBox(height: AppSpacing.xl),
+            ],
+          ),
+        ),
       ),
     );
   }

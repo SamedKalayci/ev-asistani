@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Liste ekranlarında kullanılacak ortak arama alanı (AppSearchBar) bileşeni.
 /// Material Design 3 standartlarına uygun, responsive ve parametrik yapıda.
 class AppSearchBar extends StatefulWidget {
   /// İpucu metni
-  final String hintText;
+  final String? hintText;
 
   /// Metin kontrolcüsü
   final TextEditingController? controller;
@@ -47,7 +48,7 @@ class AppSearchBar extends StatefulWidget {
 
   const AppSearchBar({
     super.key,
-    this.hintText = 'Ara...',
+    this.hintText,
     this.controller,
     this.onChanged,
     this.onSubmitted,
@@ -152,7 +153,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
       ),
       cursorColor: colorScheme.primary,
       decoration: InputDecoration(
-        hintText: widget.hintText,
+        hintText: widget.hintText ?? AppLocalizations.of(context)?.searchHint,
         hintStyle: AppTypography.bodyMedium.copyWith(
           // ignore: deprecated_member_use
           color: colorScheme.onSurfaceVariant.withOpacity(0.7),

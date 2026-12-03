@@ -6,21 +6,35 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
 const { onCall, onRequest } = require('firebase-functions/v2/https');
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
-const { defineSecret } = require('firebase-functions/params');
+const { defineSecret, defineString } = require('firebase-functions/params');
 
 const { createRevenueCatWebhookHandler } = require('./src/revenuecat_webhook');
 const {
+  resolveEntitlementEnvironment,
   createSubscriptionStateTriggerHandler,
   createFamilyMembershipTriggerHandler,
   createSyncSubscriptionEntitlementHandler,
 } = require('./src/family_entitlement_sync');
 const { createDeleteUserAccountHandler } = require('./src/account_deletion');
+const {
+  createGenerateFamilyInviteHandler,
+  createRedeemFamilyInviteHandler,
+} = require('./src/family_invites');
 
 initializeApp();
 const db = getFirestore();
 
 const revenueCatWebhookSecret = defineSecret('REVENUECAT_WEBHOOK_SECRET');
 const revenueCatApiKey = defineSecret('REVENUECAT_API_KEY');
+const entitlementEnvironmentParam = defineString('ENTITLEMENT_ENVIRONMENT', {
+  default: 'PRODUCTION',
+});
+
+const getEntitlementEnvironment = () =>
+  resolveEntitlementEnvironment({
+    configuredEnvironment: entitlementEnvironmentParam.value(),
+    projectId: process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || '',
+  });
 
 exports.revenueCatWebhook = onRequest(
   {
@@ -39,7 +53,10 @@ exports.onSubscriptionStateWritten = onDocumentWritten(
     document: 'subscriptionStates/{docId}',
     region: 'europe-west1',
   },
-  createSubscriptionStateTriggerHandler({ db })
+  createSubscriptionStateTriggerHandler({
+    db,
+    getEntitlementEnvironment,
+  })
 );
 
 exports.onFamilyMembershipWritten = onDocumentWritten(
@@ -51,6 +68,7 @@ exports.onFamilyMembershipWritten = onDocumentWritten(
   createFamilyMembershipTriggerHandler({
     db,
     getApiKey: () => revenueCatApiKey.value(),
+    getEntitlementEnvironment,
   })
 );
 
@@ -62,6 +80,7 @@ exports.syncSubscriptionEntitlement = onCall(
   createSyncSubscriptionEntitlementHandler({
     db,
     getApiKey: () => revenueCatApiKey.value(),
+    getEntitlementEnvironment,
   })
 );
 
@@ -73,5 +92,26 @@ exports.deleteUserAccount = onCall(
     db,
     auth: getAuth(),
     getBucket: () => getStorage().bucket(),
+  })
+);
+
+exports.generateFamilyInviteCode = onCall(
+  {
+    region: 'europe-west1',
+  },
+  createGenerateFamilyInviteHandler({
+    db,
+  })
+);
+
+exports.redeemFamilyInviteCode = onCall(
+  {
+    region: 'europe-west1',
+    secrets: [revenueCatApiKey],
+  },
+  createRedeemFamilyInviteHandler({
+    db,
+    getApiKey: () => revenueCatApiKey.value(),
+    getEntitlementEnvironment,
   })
 );

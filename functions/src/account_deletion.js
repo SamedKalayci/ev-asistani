@@ -122,12 +122,17 @@ function createDeleteUserAccountHandler({
         const remaining = members.filter((m) => m !== uid);
         const inviteCode =
           typeof famData.inviteCode === 'string' ? famData.inviteCode.trim().toUpperCase() : '';
+        const activeInviteCode =
+          typeof famData.activeInviteCode === 'string'
+            ? famData.activeInviteCode.trim().toUpperCase()
+            : '';
 
         if (remaining.length === 0) {
-          // Sole member: clean up family Storage files, invite doc, entitlement doc, and family tree.
+          // Sole member: clean up family Storage files, invite docs, entitlement doc, and family tree.
           await targetBucket.deleteFiles({ prefix: `families/${familyId}/` });
-          if (inviteCode) {
-            await db.collection('familyInvites').doc(inviteCode).delete();
+          const inviteCodesToDelete = new Set([inviteCode, activeInviteCode].filter(Boolean));
+          for (const code of inviteCodesToDelete) {
+            await db.collection('familyInvites').doc(code).delete();
           }
           await db.collection('familyEntitlements').doc(familyId).delete();
           await db.recursiveDelete(familyRef);
@@ -147,15 +152,20 @@ function createDeleteUserAccountHandler({
 
             const liveIds = normalizeMembers(liveData.memberIds).filter((m) => m !== uid);
             const isOwner = liveData.ownerId === uid || liveData.createdBy === uid;
+            const nowMs = nowFn();
             const updates = {
               memberUids: liveRemaining,
               memberIds: liveIds.length > 0 ? liveIds : liveRemaining,
-              updatedAtMs: nowFn(),
+              updatedAtMs: nowMs,
             };
 
             const liveInviteCode =
               typeof liveData.inviteCode === 'string'
                 ? liveData.inviteCode.trim().toUpperCase()
+                : '';
+            const liveActiveInviteCode =
+              typeof liveData.activeInviteCode === 'string'
+                ? liveData.activeInviteCode.trim().toUpperCase()
                 : '';
 
             if (isOwner) {
@@ -163,12 +173,46 @@ function createDeleteUserAccountHandler({
               updates.ownerId = nextOwnerUid;
               updates.createdBy = nextOwnerUid;
 
-              if (liveInviteCode) {
-                const inviteRef = db.collection('familyInvites').doc(liveInviteCode);
-                const inviteSnap = await tx.get(inviteRef);
-                if (inviteSnap.exists) {
-                  tx.set(inviteRef, { ...inviteSnap.data(), ownerId: nextOwnerUid });
+              const inviteRef = liveInviteCode
+                ? db.collection('familyInvites').doc(liveInviteCode)
+                : null;
+              const activeInviteRef =
+                liveActiveInviteCode && liveActiveInviteCode !== liveInviteCode
+                  ? db.collection('familyInvites').doc(liveActiveInviteCode)
+                  : null;
+
+              const inviteSnap = inviteRef ? await tx.get(inviteRef) : null;
+              const activeInviteSnap = activeInviteRef ? await tx.get(activeInviteRef) : null;
+
+              if (inviteRef && inviteSnap && inviteSnap.exists) {
+                const inviteData = inviteSnap.data() || {};
+                if (inviteData.status === 'active' || inviteData.code) {
+                  tx.set(inviteRef, {
+                    ...inviteData,
+                    status: 'revoked',
+                    revokedAtMs: nowMs,
+                    updatedAtMs: nowMs,
+                  });
+                } else {
+                  tx.set(inviteRef, { ...inviteData, ownerId: nextOwnerUid });
                 }
+              }
+
+              if (activeInviteRef && activeInviteSnap && activeInviteSnap.exists) {
+                const activeInviteData = activeInviteSnap.data() || {};
+                if (activeInviteData.status !== 'used' && activeInviteData.status !== 'revoked') {
+                  tx.set(activeInviteRef, {
+                    ...activeInviteData,
+                    status: 'revoked',
+                    revokedAtMs: nowMs,
+                    updatedAtMs: nowMs,
+                  });
+                }
+              }
+
+              if (liveActiveInviteCode) {
+                updates.activeInviteCode = null;
+                updates.activeInviteExpiresAtMs = null;
               }
             }
 

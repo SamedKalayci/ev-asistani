@@ -28,11 +28,12 @@ class VaultDocumentsScreen extends ConsumerWidget {
     WidgetRef ref,
     VaultItemModel item,
   ) async {
+    final l10n = AppLocalizations.of(context)!;
     final fileUrl = item.fileUrl;
     if (fileUrl == null || fileUrl.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bu belgeye ait ekli bir dosya bulunmuyor.'),
+        SnackBar(
+          content: Text(l10n.docNoFileAttached),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -46,8 +47,8 @@ class VaultDocumentsScreen extends ConsumerWidget {
         if (tempFile == null) {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Belgeye erişilemedi veya yetkiniz yok.'),
+              SnackBar(
+                content: Text(l10n.documentAccessError),
                 backgroundColor: AppColors.error,
               ),
             );
@@ -65,8 +66,8 @@ class VaultDocumentsScreen extends ConsumerWidget {
         } else {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Belge bağlantısı açılamadı.'),
+              SnackBar(
+                content: Text(l10n.linkCouldNotOpen),
                 backgroundColor: AppColors.error,
               ),
             );
@@ -80,8 +81,8 @@ class VaultDocumentsScreen extends ConsumerWidget {
         } else {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Cihazdaki dosya bulunamadı veya silinmiş.'),
+              SnackBar(
+                content: Text(l10n.localFileMissingError),
                 backgroundColor: AppColors.error,
               ),
             );
@@ -92,7 +93,7 @@ class VaultDocumentsScreen extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Belge açılırken hata oluştu: $e'),
+            content: Text(l10n.docOpenError(e)),
             backgroundColor: AppColors.error,
           ),
         );
@@ -106,6 +107,7 @@ class VaultDocumentsScreen extends ConsumerWidget {
     WidgetRef ref,
     VaultItemModel item,
   ) async {
+    final l10n = AppLocalizations.of(context)!;
     final box = context.findRenderObject() as RenderBox?;
     final Rect? sharePositionOrigin =
         box != null ? (box.localToGlobal(Offset.zero) & box.size) : null;
@@ -120,8 +122,8 @@ class VaultDocumentsScreen extends ConsumerWidget {
           if (tempFile == null) {
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Belgeye erişilemedi veya yetkiniz yok.'),
+                SnackBar(
+                  content: Text(l10n.documentAccessError),
                   backgroundColor: AppColors.error,
                 ),
               );
@@ -179,7 +181,7 @@ class VaultDocumentsScreen extends ConsumerWidget {
       );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Belge bilgileri panoya kopyalandı! 📋')),
+          SnackBar(content: Text(l10n.docCopiedToast)),
         );
       }
     }
@@ -390,7 +392,7 @@ class VaultDocumentsScreen extends ConsumerWidget {
             if (fileUrl != null && fileUrl.isNotEmpty)
               IconButton(
                 icon: const Icon(Icons.open_in_new_rounded, size: 20),
-                tooltip: 'Aç / Görüntüle',
+                tooltip: l10n.openViewTooltip,
                 color: colorScheme.primary,
                 onPressed: () => _handleOpenDocument(context, ref, item),
               ),
@@ -400,7 +402,7 @@ class VaultDocumentsScreen extends ConsumerWidget {
               builder: (btnContext) {
                 return IconButton(
                   icon: const Icon(Icons.share_rounded, size: 20),
-                  tooltip: 'Paylaş / İndir',
+                  tooltip: l10n.shareDownloadTooltip,
                   onPressed: () => _handleShare(btnContext, ref, item),
                 );
               },

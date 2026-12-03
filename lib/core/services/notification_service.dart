@@ -1,13 +1,17 @@
+import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../features/expiration/models/expiration_model.dart';
 import '../../features/vault/models/vault_item_model.dart';
 import '../../features/warranty/models/warranty_model.dart';
+import '../../l10n/app_localizations.dart';
+import '../providers/locale_provider.dart';
 
 /// Cihaz içi yerel bildirimleri (Local Notifications) yöneten singleton servis.
 ///
@@ -24,19 +28,21 @@ class NotificationService {
 
   // ── Kanal Tanımları (Android) ──────────────────────────────────────────────
   static const String _expirationChannelId = 'expiration_channel';
-  static const String _expirationChannelName = 'Son Kullanma Tarihi Uyarıları';
-  static const String _expirationChannelDesc =
-      'Son kullanma tarihi yaklaşan ürünler için zamanlanmış uyarılar.';
-
   static const String _warrantyChannelId = 'warranty_channel';
-  static const String _warrantyChannelName = 'Garanti Bitiş Uyarıları';
-  static const String _warrantyChannelDesc =
-      'Garanti süresi dolmak üzere olan ürünler için zamanlanmış uyarılar.';
-
   static const String _maintenanceChannelId = 'maintenance_channel';
-  static const String _maintenanceChannelName = 'Periyodik Bakım Uyarıları';
-  static const String _maintenanceChannelDesc =
-      'Yaklaşan periyodik bakımlar için zamanlanmış uyarılar.';
+
+  Future<AppLocalizations> _loadL10n() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedCode = prefs.getString('app_locale');
+      final code = (savedCode != null && LocaleNotifier.supportedLanguages.contains(savedCode))
+          ? savedCode
+          : LocaleNotifier.defaultLocaleForDevice().languageCode;
+      return lookupAppLocalizations(Locale(code));
+    } catch (_) {
+      return lookupAppLocalizations(LocaleNotifier.defaultLocaleForDevice());
+    }
+  }
 
   // ── Gün Offset Kuralları ──────────────────────────────────────────────────
   /// SKT Bildirim Kuralları: 7, 5, 3, 2, 1 ve 0. gün (SKT Dolduğu Gün)
@@ -89,31 +95,32 @@ class NotificationService {
     );
 
     // 3. Android Özel Kanallarını Oluştur
+    final l10n = await _loadL10n();
     final androidPlugin = _notificationsPlugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
 
     if (androidPlugin != null) {
       await androidPlugin.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           _expirationChannelId,
-          _expirationChannelName,
-          description: _expirationChannelDesc,
+          l10n.notifExpirationChannelName,
+          description: l10n.notifExpirationChannelDesc,
           importance: Importance.high,
         ),
       );
       await androidPlugin.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           _warrantyChannelId,
-          _warrantyChannelName,
-          description: _warrantyChannelDesc,
+          l10n.notifWarrantyChannelName,
+          description: l10n.notifWarrantyChannelDesc,
           importance: Importance.high,
         ),
       );
       await androidPlugin.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           _maintenanceChannelId,
-          _maintenanceChannelName,
-          description: _maintenanceChannelDesc,
+          l10n.notifMaintenanceChannelName,
+          description: l10n.notifMaintenanceChannelDesc,
           importance: Importance.high,
         ),
       );
@@ -158,6 +165,7 @@ class NotificationService {
   /// SKT ürünü için kuraldaki tüm günlerde bildirimleri zamanlar.
   Future<void> scheduleExpirationNotifications(ExpirationModel item) async {
     if (item.id.isEmpty) return;
+    final l10n = await _loadL10n();
 
     for (final offset in expirationNotificationOffsets) {
       final scheduledDate = _calculateScheduledDate(item.expirationDate, offset);
@@ -168,11 +176,11 @@ class NotificationService {
       final String body;
 
       if (offset == 0) {
-        title = '⚠️ Son Kullanma Tarihi Doldu!';
-        body = '${item.title} ürününün son kullanma tarihi bugün doluyor! (${item.location})';
+        title = l10n.notifExpExpiredTitle;
+        body = l10n.notifExpExpiredBody(item.title, item.location);
       } else {
-        title = '⏳ SKT Yaklaşıyor!';
-        body = '${item.title} ürününün son kullanma tarihine $offset gün kaldı. (${item.location})';
+        title = l10n.notifExpSoonTitle;
+        body = l10n.notifExpSoonBody(item.title, offset, item.location);
       }
 
       await _scheduleNotification(
@@ -181,8 +189,8 @@ class NotificationService {
         body: body,
         scheduledDate: scheduledDate,
         channelId: _expirationChannelId,
-        channelName: _expirationChannelName,
-        channelDescription: _expirationChannelDesc,
+        channelName: l10n.notifExpirationChannelName,
+        channelDescription: l10n.notifExpirationChannelDesc,
         payload: 'expiration:${item.id}',
       );
     }
@@ -202,6 +210,7 @@ class NotificationService {
   /// Garanti ürünü için kuraldaki tüm günlerde bildirimleri zamanlar.
   Future<void> scheduleWarrantyNotifications(WarrantyModel item) async {
     if (item.id.isEmpty) return;
+    final l10n = await _loadL10n();
 
     for (final offset in warrantyNotificationOffsets) {
       final scheduledDate =
@@ -213,11 +222,11 @@ class NotificationService {
       final String body;
 
       if (offset == 0) {
-        title = '⚠️ Garanti Süresi Bitti!';
-        body = '${item.name} (${item.brand}) ürününün garantisi bugün doluyor!';
+        title = l10n.notifWarrantyExpiredTitle;
+        body = l10n.notifWarrantyExpiredBody(item.name, item.brand);
       } else {
-        title = '🛡️ Garanti Bitişi Yaklaşıyor!';
-        body = '${item.name} (${item.brand}) ürününün garantisinin bitmesine $offset gün kaldı.';
+        title = l10n.notifWarrantySoonTitle;
+        body = l10n.notifWarrantySoonBody(item.name, item.brand, offset);
       }
 
       await _scheduleNotification(
@@ -226,8 +235,8 @@ class NotificationService {
         body: body,
         scheduledDate: scheduledDate,
         channelId: _warrantyChannelId,
-        channelName: _warrantyChannelName,
-        channelDescription: _warrantyChannelDesc,
+        channelName: l10n.notifWarrantyChannelName,
+        channelDescription: l10n.notifWarrantyChannelDesc,
         payload: 'warranty:${item.id}',
       );
     }
@@ -247,6 +256,7 @@ class NotificationService {
   /// Bir [VaultItemModel] periyodik bakım ögesi için zamanlanmış bildirimleri kurar.
   Future<void> scheduleMaintenanceNotifications(VaultItemModel item) async {
     if (item.dueDate == null) return;
+    final l10n = await _loadL10n();
 
     // Önceki zamanlanmış bildirimleri temizle
     await cancelMaintenanceNotifications(item.id);
@@ -257,17 +267,17 @@ class NotificationService {
       if (scheduledDate != null) {
         final notificationId = generateNotificationId('maint_${item.id}', offset);
         final bodyText = offset == 0
-            ? '${item.title} için bakım günü bugün!'
-            : '${item.title} periyodik bakıma $offset gün kaldı.';
+            ? l10n.notifMaintenanceTodayBody(item.title)
+            : l10n.notifMaintenanceSoonBody(item.title, offset);
 
         await _scheduleNotification(
           id: notificationId,
-          title: '🛠️ Periyodik Bakım Hatırlatıcısı',
+          title: l10n.notifMaintenanceTitle,
           body: bodyText,
           scheduledDate: scheduledDate,
           channelId: _maintenanceChannelId,
-          channelName: _maintenanceChannelName,
-          channelDescription: _maintenanceChannelDesc,
+          channelName: l10n.notifMaintenanceChannelName,
+          channelDescription: l10n.notifMaintenanceChannelDesc,
           payload: 'maintenance:${item.id}',
         );
       }

@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../core/providers/user_provider.dart';
@@ -145,8 +146,8 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
 
     if (ingredients.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Lütfen en az bir malzeme ekleyin.'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.addAtLeastOneIngredient),
           backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
         ),
@@ -211,7 +212,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata: ${state.error}'),
+            content: Text(AppLocalizations.of(context)!.errorWithDetails(state.error!)),
             backgroundColor: AppColors.error,
           ),
         );
@@ -224,13 +225,14 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final isLoading = ref.watch(recipeNotifierProvider).isLoading;
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
       appBar: AppBar(
         title: Text(
-          _isEditMode ? 'Tarifi Düzenle' : 'Yeni Tarif Ekle',
+          _isEditMode ? l10n.editRecipeTitle : l10n.newRecipeTitle,
           style: AppTypography.titleLarge.copyWith(
             color: colorScheme.onSurface,
             fontWeight: FontWeight.w700,
@@ -256,19 +258,19 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppTextField(
-                  label: 'Tarif Adı',
-                  hintText: 'Örn: Mercimek Çorbası, Karnıyarık...',
+                  label: l10n.recipeNameLabel,
+                  hintText: l10n.recipeNameHint,
                   controller: _titleCtrl,
                   textInputAction: TextInputAction.next,
                   validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Tarif adı zorunludur.'
+                      ? l10n.recipeNameRequired
                       : null,
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
                 // Kategori Seçimi
                 Text(
-                  'Kategori',
+                  l10n.categoryLabel,
                   style: AppTypography.labelMedium.copyWith(
                     color: colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
@@ -289,7 +291,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                   items: _categories
                       .map((cat) => DropdownMenuItem(
                             value: cat,
-                            child: Text(cat),
+                            child: Text(RecipeModel.localizedCategory(cat, l10n)),
                           ))
                       .toList(),
                   onChanged: (val) {
@@ -299,8 +301,8 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                 const SizedBox(height: AppSpacing.lg),
 
                 AppTextField(
-                  label: 'Açıklama (İsteğe Bağlı)',
-                  hintText: 'Kısa bilgi...',
+                  label: l10n.recipeDescOptional,
+                  hintText: l10n.recipeDescHint,
                   controller: _descCtrl,
                   maxLines: 2,
                   textInputAction: TextInputAction.next,
@@ -312,7 +314,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                   children: [
                     Expanded(
                       child: AppTextField(
-                        label: 'Hazırlama (dk)',
+                        label: l10n.prepTimeMinLabel,
                         hintText: '15',
                         controller: _prepTimeCtrl,
                         keyboardType: TextInputType.number,
@@ -321,7 +323,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: AppTextField(
-                        label: 'Pişirme (dk)',
+                        label: l10n.cookTimeMinLabel,
                         hintText: '30',
                         controller: _cookTimeCtrl,
                         keyboardType: TextInputType.number,
@@ -330,7 +332,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: AppTextField(
-                        label: 'Porsiyon',
+                        label: l10n.servingsLabel,
                         hintText: '4',
                         controller: _servingsCtrl,
                         keyboardType: TextInputType.number,
@@ -341,7 +343,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                 const SizedBox(height: AppSpacing.lg),
 
                 AppTextField(
-                  label: 'Görsel URL (İsteğe Bağlı)',
+                  label: l10n.imageUrlOptionalLabel,
                   hintText: 'https://...',
                   controller: _imageUrlCtrl,
                   keyboardType: TextInputType.url,
@@ -354,7 +356,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Malzemeler',
+                      l10n.ingredientsLabel,
                       style: AppTypography.titleMedium.copyWith(
                         color: colorScheme.onSurface,
                         fontWeight: FontWeight.bold,
@@ -363,7 +365,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                     TextButton.icon(
                       onPressed: _addIngredientRow,
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Malzeme Ekle'),
+                      label: Text(l10n.addIngredientBtn),
                     ),
                   ],
                 ),
@@ -384,8 +386,8 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                           flex: 3,
                           child: TextFormField(
                             controller: row.nameCtrl,
-                            decoration: const InputDecoration(
-                              hintText: 'Malzeme adı (örn: Un)',
+                            decoration: InputDecoration(
+                              hintText: l10n.ingredientNameHint,
                               isDense: true,
                             ),
                           ),
@@ -395,8 +397,8 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                           flex: 2,
                           child: TextFormField(
                             controller: row.amountCtrl,
-                            decoration: const InputDecoration(
-                              hintText: 'Miktar (örn: 2)',
+                            decoration: InputDecoration(
+                              hintText: l10n.ingredientAmountHint,
                               isDense: true,
                             ),
                           ),
@@ -406,8 +408,8 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                           flex: 2,
                           child: TextFormField(
                             controller: row.unitCtrl,
-                            decoration: const InputDecoration(
-                              hintText: 'Birim (su bardağı)',
+                            decoration: InputDecoration(
+                              hintText: l10n.ingredientUnitHint,
                               isDense: true,
                             ),
                           ),
@@ -429,7 +431,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Hazırlanış Adımları',
+                      l10n.preparationStepsHeader,
                       style: AppTypography.titleMedium.copyWith(
                         color: colorScheme.onSurface,
                         fontWeight: FontWeight.bold,
@@ -438,7 +440,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                     TextButton.icon(
                       onPressed: _addInstructionStep,
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Adım Ekle'),
+                      label: Text(l10n.addStepBtn),
                     ),
                   ],
                 ),
@@ -469,7 +471,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                           child: TextFormField(
                             controller: ctrl,
                             decoration: InputDecoration(
-                              hintText: '${index + 1}. Adım açıklaması...',
+                              hintText: l10n.stepDescHint(index + 1),
                               isDense: true,
                             ),
                           ),
@@ -487,7 +489,7 @@ class _RecipeFormScreenState extends ConsumerState<RecipeFormScreen> {
                 const SizedBox(height: AppSpacing.xxl * 1.5),
 
                 PrimaryButton(
-                  text: _isEditMode ? 'Kaydet' : 'Tarifi Oluştur',
+                  text: _isEditMode ? l10n.save : l10n.createRecipeBtn,
                   icon: _isEditMode ? Icons.check_rounded : Icons.add_rounded,
                   isLoading: isLoading,
                   onPressed: isLoading ? null : _submit,

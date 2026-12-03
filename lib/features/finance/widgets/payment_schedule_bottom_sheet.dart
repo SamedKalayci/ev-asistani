@@ -71,6 +71,7 @@ class _PaymentScheduleBottomSheetState extends ConsumerState<PaymentScheduleBott
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate() || _date == null) return;
 
+    final l10n = AppLocalizations.of(context)!;
     final familyId = ref.read(activeFamilyIdProvider);
     final user = ref.read(userProvider).valueOrNull;
 
@@ -98,16 +99,16 @@ class _PaymentScheduleBottomSheetState extends ConsumerState<PaymentScheduleBott
           final choice = await showDialog<String>(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Text('Tekrarlayan Ödeme'),
-              content: const Text('Bu değişiklik nasıl uygulansın?'),
+              title: Text(l10n.recurringPaymentTitle),
+              content: Text(l10n.applyChangeHowDesc),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, 'single'),
-                  child: const Text('Sadece Bu Kaydı'),
+                  child: Text(l10n.onlyThisRecordBtn),
                 ),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(ctx, 'future'),
-                  child: const Text('Gelecek Tüm Tekrarları'),
+                  child: Text(l10n.allFutureRecurrencesBtn),
                 ),
               ],
             ),
@@ -181,7 +182,9 @@ class _PaymentScheduleBottomSheetState extends ConsumerState<PaymentScheduleBott
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Hata: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.errorWithDetails(e.toString()))),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -192,6 +195,7 @@ class _PaymentScheduleBottomSheetState extends ConsumerState<PaymentScheduleBott
     final sched = widget.scheduleToEdit;
     if (sched == null) return;
 
+    final l10n = AppLocalizations.of(context)!;
     final familyId = ref.read(activeFamilyIdProvider);
     if (familyId.isEmpty) return;
 
@@ -200,17 +204,17 @@ class _PaymentScheduleBottomSheetState extends ConsumerState<PaymentScheduleBott
       choice = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Tekrarlayan Kaydı Sil'),
-          content: Text('"${sched.title}" ödeme kaydı silinecek. Nasıl uygulamak istersiniz?'),
+          title: Text(l10n.deleteRecurringTitle),
+          content: Text(l10n.deleteRecurringDesc(sched.title)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, 'single'),
-              child: const Text('Sadece Bu Kaydı'),
+              child: Text(l10n.onlyThisRecordBtn),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
               onPressed: () => Navigator.pop(ctx, 'future'),
-              child: const Text('Gelecek Tüm Tekrarları Sil'),
+              child: Text(l10n.deleteAllFutureRecurrencesBtn),
             ),
           ],
         ),
@@ -220,17 +224,17 @@ class _PaymentScheduleBottomSheetState extends ConsumerState<PaymentScheduleBott
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Ödeme Kaydını Sil'),
-          content: Text('"${sched.title}" kaydını silmek istediğinize emin misiniz?'),
+          title: Text(l10n.deletePaymentRecordTitle),
+          content: Text(l10n.deletePaymentRecordDesc(sched.title)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('İptal'),
+              child: Text(l10n.cancel),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.error, foregroundColor: Colors.white),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Sil'),
+              child: Text(l10n.delete),
             ),
           ],
         ),
@@ -250,7 +254,9 @@ class _PaymentScheduleBottomSheetState extends ConsumerState<PaymentScheduleBott
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Hata: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.errorWithDetails(e.toString()))),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -362,7 +368,7 @@ class _PaymentScheduleBottomSheetState extends ConsumerState<PaymentScheduleBott
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  _isIncome ? 'Tahsil Edildi Olarak İşaretle' : l10n.markAsPaid,
+                  _isIncome ? l10n.markAsCollected : l10n.markAsPaid,
                   style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
                 ),
                 value: _isPaid,
@@ -380,7 +386,7 @@ class _PaymentScheduleBottomSheetState extends ConsumerState<PaymentScheduleBott
                     style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    _isRecurring ? 'Seçilen tarihten itibaren her ay otomatik eklenir.' : l10n.oneTimePaymentNotice,
+                    _isRecurring ? l10n.repeatMonthlyNotice : l10n.oneTimePaymentNotice,
                     style: AppTypography.bodySmall,
                   ),
                   value: _isRecurring,
@@ -391,17 +397,17 @@ class _PaymentScheduleBottomSheetState extends ConsumerState<PaymentScheduleBott
                   const SizedBox(height: AppSpacing.xs),
                   DropdownButtonFormField<int>(
                     value: _recurringMonths,
-                    decoration: const InputDecoration(
-                      labelText: 'Kaç Ay Sürecek?',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: l10n.durationMonthsLabel,
+                      border: const OutlineInputBorder(),
                     ),
-                    items: const [
-                      DropdownMenuItem(value: 2, child: Text('2 Ay')),
-                      DropdownMenuItem(value: 3, child: Text('3 Ay')),
-                      DropdownMenuItem(value: 6, child: Text('6 Ay')),
-                      DropdownMenuItem(value: 12, child: Text('12 Ay (1 Yıl)')),
-                      DropdownMenuItem(value: 18, child: Text('18 Ay')),
-                      DropdownMenuItem(value: 24, child: Text('24 Ay (2 Yıl - Maks)')),
+                    items: [
+                      DropdownMenuItem(value: 2, child: Text(l10n.monthsCountOption(2))),
+                      DropdownMenuItem(value: 3, child: Text(l10n.monthsCountOption(3))),
+                      DropdownMenuItem(value: 6, child: Text(l10n.monthsCountOption(6))),
+                      DropdownMenuItem(value: 12, child: Text(l10n.months12Option)),
+                      DropdownMenuItem(value: 18, child: Text(l10n.monthsCountOption(18))),
+                      DropdownMenuItem(value: 24, child: Text(l10n.months24MaxOption)),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _recurringMonths = val);
@@ -423,7 +429,10 @@ class _PaymentScheduleBottomSheetState extends ConsumerState<PaymentScheduleBott
                 TextButton.icon(
                   onPressed: _isLoading ? null : _deleteSchedule,
                   icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-                  label: const Text('Ödeme Kaydını Sil', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.bold)),
+                  label: Text(
+                    l10n.deletePaymentRecordTitle,
+                    style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.bold),
+                  ),
                 ),
               ],
             ],

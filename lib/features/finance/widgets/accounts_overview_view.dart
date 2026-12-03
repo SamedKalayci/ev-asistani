@@ -553,6 +553,7 @@ class AccountsOverviewView extends ConsumerWidget {
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
 
     return Material(
       color: colorScheme.surface,
@@ -571,7 +572,7 @@ class AccountsOverviewView extends ConsumerWidget {
                 const Icon(Icons.credit_card_rounded, color: _kTaksitColor, size: 20),
                 const SizedBox(width: AppSpacing.sm),
                 Text(
-                  'Otomatik Taksit Ödemeleri',
+                  l10n.autoInstallmentPayments,
                   style: AppTypography.titleLarge.copyWith(
                     fontWeight: FontWeight.bold,
                     color: colorScheme.onSurface,
@@ -581,7 +582,7 @@ class AccountsOverviewView extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'Hızlı Gider\'den girilen kredi kartı harcamaları',
+              l10n.quickExpenseCardSubtitle,
               style: AppTypography.bodySmall.copyWith(color: colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -615,15 +616,15 @@ class AccountsOverviewView extends ConsumerWidget {
                             Text(
                               item.title.isNotEmpty
                                   ? item.title
-                                  : (item.customCategoryName ?? item.category.label),
+                                  : (item.customCategoryName ?? item.category.getLocalizedLabel(context)),
                               style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
                               item.isTaksitli
-                                  ? '${item.taksitNo}. taksit / ${item.taksitSayisi} taksit'
-                                  : 'Peşin • Kredi Kartı',
+                                  ? l10n.installmentsProgress(item.taksitNo, item.taksitSayisi)
+                                  : l10n.singlePaymentCreditCard,
                               style: AppTypography.labelSmall.copyWith(
                                 color: colorScheme.onSurfaceVariant,
                               ),
@@ -640,7 +641,7 @@ class AccountsOverviewView extends ConsumerWidget {
                           border: Border.all(color: _kTaksitColor.withValues(alpha: 0.4)),
                         ),
                         child: Text(
-                          item.isTaksitli ? '${item.taksitNo}/${item.taksitSayisi}' : 'KK',
+                          item.isTaksitli ? '${item.taksitNo}/${item.taksitSayisi}' : l10n.ccShortBadge,
                           style: AppTypography.labelSmall.copyWith(
                             color: _kTaksitColor,
                             fontWeight: FontWeight.bold,

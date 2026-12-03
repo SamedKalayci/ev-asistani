@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/icon_helper.dart';
+import '../../../l10n/app_localizations.dart';
 
 // ── Enums (UI katmanı da import eder) ────────────────────────────────────────
 
@@ -122,6 +124,17 @@ class ExpirationModel {
       'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
     ];
     return '${d.day} ${months[d.month - 1]} ${d.year}';
+  }
+
+  String localizedStatusText(AppLocalizations l10n) {
+    final info = statusInfo;
+    if (info.daysRemaining == null) return l10n.statusExpired;
+    if (info.daysRemaining == 0) return l10n.statusToday;
+    return l10n.daysLeft(info.daysRemaining!);
+  }
+
+  String localizedExpirationDate(BuildContext context) {
+    return DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(expirationDate);
   }
 
   // ── Serialization ─────────────────────────────────────────────────────────

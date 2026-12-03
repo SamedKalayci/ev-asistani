@@ -21,6 +21,14 @@ service firebase.storage {
              (request.auth.uid in firestore.get(/databases/(default)/documents/families/$(familyId)).data.get('memberUids', []));
     }
 
+    // Hedef kullanıcının mevcut kullanıcıyla aynı ailede bulunup bulunmadığını doğrular
+    function isSameFamilyUser(targetUserId) {
+      return signedIn() &&
+             firestore.exists(/databases/(default)/documents/users/$(targetUserId)) &&
+             firestore.get(/databases/(default)/documents/users/$(targetUserId)).data.get('familyId', null) != null &&
+             isFamilyMember(firestore.get(/databases/(default)/documents/users/$(targetUserId)).data.familyId);
+    }
+
     // Dosya boyutunun maksimum 10MB olup olmadığını doğrular (Silme işlemlerini engellememek için null kontrolü)
     function isValidFileSize() {
       return request.resource == null || request.resource.size < 10 * 1024 * 1024;
@@ -33,8 +41,8 @@ service firebase.storage {
 
     // ── PROFİL FOTOĞRAFLARI (`users/{userId}/...`) ───────────────────────────
     match /users/{userId}/{allPaths=**} {
-      // Okuma: Oturum açmış her kullanıcı profil fotoğraflarını okuyabilir
-      allow read: if signedIn();
+      // Okuma: Yalnızca kullanıcının kendisi veya aynı ailedeki üyeler profil fotoğraflarını okuyabilir
+      allow read: if isOwner(userId) || isSameFamilyUser(userId);
       
       // Yazma (Yükleme/Güncelleme/Silme): Yalnızca dosya sahibi yapabilir
       // Ayrıca dosya boyutu max 10MB olmalı ve sadece resim (image/*) dosyalarına izin verilmeli

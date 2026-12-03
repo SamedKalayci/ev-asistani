@@ -80,7 +80,7 @@ class _EvAsistaniAppState extends ConsumerState<EvAsistaniApp> {
       themeMode: currentThemeMode,
       routerConfig: router,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+      supportedLocales: LocaleNotifier.supportedLocales,
       locale: currentLocale,
     );
   }

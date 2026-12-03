@@ -26,6 +26,7 @@ import '../../../shared/widgets/authenticated_storage_image.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/user_avatar.dart';
 import '../providers/family_provider.dart';
+import '../repository/family_repository.dart';
 import '../widgets/link_account_bottom_sheet.dart';
 import '../widgets/profile_edit_bottom_sheet.dart';
 import '../widgets/profile_setting_tile.dart';
@@ -217,7 +218,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             Text(l10n.deleteAccountConfirmDesc),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Not: Hesabınızı silmek aktif App Store / Google Play aboneliklerinizi iptal etmez.',
+              l10n.deleteAccountSubNotice,
               style: AppTypography.bodySmall.copyWith(
                 color: Theme.of(ctx).colorScheme.onSurfaceVariant,
               ),
@@ -227,9 +228,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               TextField(
                 controller: passwordController,
                 obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Mevcut Parolanız',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.currentPasswordLabel,
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ],
@@ -281,7 +282,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Hesap silinemedi: $e'),
+                content: Text(l10n.accountDeleteFailed(e.toString())),
                 backgroundColor: AppColors.error,
               ),
             );
@@ -309,21 +310,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _buildLanguageOption(ctx, 'tr', '🇹🇷 ${l10n.turkish}', currentLocale.languageCode == 'tr'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'en', '🇬🇧 ${l10n.english}', currentLocale.languageCode == 'en'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'de', '🇩🇪 ${l10n.german}', currentLocale.languageCode == 'de'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'es', '🇪🇸 ${l10n.spanish}', currentLocale.languageCode == 'es'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'fr', '🇫🇷 ${l10n.french}', currentLocale.languageCode == 'fr'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'az', '🇦🇿 ${l10n.azerbaijani}', currentLocale.languageCode == 'az'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'el', '🇬🇷 ${l10n.greek}', currentLocale.languageCode == 'el'),
-                const Divider(height: 1),
-                _buildLanguageOption(ctx, 'pt', '🇧🇷 ${l10n.portuguese}', currentLocale.languageCode == 'pt'),
+                for (int i = 0; i < LocaleNotifier.activeLanguages.length; i++) ...[
+                  if (i > 0) const Divider(height: 1),
+                  _buildLanguageOption(
+                    ctx,
+                    LocaleNotifier.activeLanguages[i].code,
+                    LocaleNotifier.activeLanguages[i].displayLabel,
+                    currentLocale.languageCode == LocaleNotifier.activeLanguages[i].code,
+                  ),
+                ],
               ],
             ),
           ),
@@ -413,9 +408,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     BuildContext context,
     String code,
     String name,
-    bool isSelected, {
-    bool isBeta = false,
-  }) {
+    bool isSelected,
+  ) {
     final colorScheme = Theme.of(context).colorScheme;
 
     return ListTile(
@@ -424,21 +418,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         name,
         style: TextStyle(
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-          color: isBeta && !isSelected ? colorScheme.onSurface.withOpacity(0.5) : colorScheme.onSurface,
+          color: colorScheme.onSurface,
         ),
       ),
       trailing: isSelected
           ? Icon(Icons.check_circle_rounded, color: colorScheme.primary)
-          : isBeta
-              ? Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: const Text('Beta', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                )
-              : null,
+          : null,
       onTap: () {
         ref.read(localeProvider.notifier).setLocale(code);
         Navigator.of(context).pop();
@@ -449,10 +434,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   // ── Davet Kodunu Kopyala ──────────────────────────────────────────────────
 
   void _copyInviteCode(String code) {
+    final l10n = AppLocalizations.of(context)!;
     Clipboard.setData(ClipboardData(text: code));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Davet kodu ($code) panoya kopyalandı! 📋'),
+        content: Text(l10n.inviteCodeCopiedToast(code)),
         backgroundColor: AppColors.primary,
         behavior: SnackBarBehavior.floating,
       ),
@@ -563,7 +549,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         if (state.hasError && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Hata: ${state.error}'),
+              content: Text(l10n.errorWithDetails(state.error.toString())),
               backgroundColor: AppColors.error,
             ),
           );
@@ -579,35 +565,57 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
+  String _mapInviteError(AppLocalizations l10n, Object error) {
+    if (error is FamilyInviteException) {
+      switch (error.reason) {
+        case 'invite-expired':
+          return l10n.inviteCodeExpiredError;
+        case 'invite-used':
+        case 'invite-revoked':
+          return l10n.inviteCodeUsedError;
+        case 'invite-invalid':
+          return l10n.inviteCodeInvalidError;
+        case 'already-in-family':
+          return l10n.inviteAlreadyInFamilyError;
+        case 'already-member':
+          return l10n.inviteAlreadyMemberError;
+        case 'rate-limited':
+          return l10n.inviteRateLimitedError;
+        case 'permission-denied':
+          return l10n.inviteOwnerOnlyError;
+      }
+    }
+    return l10n.errorWithDetails(error.toString());
+  }
+
   // ── Davet Kodu İle Katılma Diyaloğu ───────────────────────────────────────
 
   Future<void> _showJoinFamilyDialog() async {
+    final l10n = AppLocalizations.of(context)!;
     final controller = TextEditingController();
     final formKey = GlobalKey<FormState>();
-    String? selectedRole = '🏠 Ev Arkadaşı'; // Varsayılan
+    String? selectedRole = '🏠 ${l10n.roleRoommate}'; // Varsayılan
 
     final result = await showDialog<Map<String, String>?>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setState) {
           return AlertDialog(
-            title: const Text('Davet Kodu İle Aileye Katıl'),
+            title: Text(l10n.joinFamilyTitle),
             content: Form(
               key: formKey,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'Aile üyenizin sizinle paylaştığı davet kodunu girin.',
-                  ),
+                  Text(l10n.joinFamilyDesc),
                   const SizedBox(height: AppSpacing.md),
                   AppTextField(
-                    label: 'Davet Kodu',
-                    hintText: 'Örn: AB12CD',
+                    label: l10n.inviteCode,
+                    hintText: l10n.inviteCodeExampleHint,
                     controller: controller,
                     validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Davet kodu zorunludur.';
-                      if (v.trim().length < 6) return 'Geçerli bir davet kodu girin.';
+                      if (v == null || v.trim().isEmpty) return l10n.inviteCodeRequired;
+                      if (v.trim().length != 10) return l10n.inviteCodeInvalid;
                       return null;
                     },
                   ),
@@ -615,19 +623,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   DropdownButtonFormField<String>(
                     value: selectedRole,
                     decoration: InputDecoration(
-                      labelText: 'Evdeki Rolünüz',
+                      labelText: l10n.roleInHomeLabel,
                       border: OutlineInputBorder(
                         borderRadius: AppRadius.borderMd,
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
-                    items: const [
-                      DropdownMenuItem(value: '👑 Ev Sahibi', child: Text('👑 Ev Sahibi')),
-                      DropdownMenuItem(value: '👨‍👩‍👧 Anne', child: Text('👨‍👩‍👧 Anne')),
-                      DropdownMenuItem(value: '👨‍👩‍👦 Baba', child: Text('👨‍👩‍👦 Baba')),
-                      DropdownMenuItem(value: '👶 Çocuk', child: Text('👶 Çocuk')),
-                      DropdownMenuItem(value: '🏠 Ev Arkadaşı', child: Text('🏠 Ev Arkadaşı')),
-                      DropdownMenuItem(value: '🐾 Diğer/Ev Sakini', child: Text('🐾 Diğer/Ev Sakini')),
+                    items: [
+                      DropdownMenuItem(value: '👑 ${l10n.roleHouseOwner}', child: Text('👑 ${l10n.roleHouseOwner}')),
+                      DropdownMenuItem(value: '👨‍👩‍👧 ${l10n.roleMother}', child: Text('👨‍👩‍👧 ${l10n.roleMother}')),
+                      DropdownMenuItem(value: '👨‍👩‍👦 ${l10n.roleFather}', child: Text('👨‍👩‍👦 ${l10n.roleFather}')),
+                      DropdownMenuItem(value: '👶 ${l10n.roleChild}', child: Text('👶 ${l10n.roleChild}')),
+                      DropdownMenuItem(value: '🏠 ${l10n.roleRoommate}', child: Text('🏠 ${l10n.roleRoommate}')),
+                      DropdownMenuItem(value: '🐾 ${l10n.roleOtherResident}', child: Text('🐾 ${l10n.roleOtherResident}')),
                     ],
                     onChanged: (val) {
                       setState(() => selectedRole = val);
@@ -639,15 +647,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(null),
-                child: const Text('İptal'),
+                child: Text(l10n.cancel),
               ),
               FilledButton(
                 onPressed: () {
                   if (formKey.currentState!.validate()) {
-                    Navigator.of(ctx).pop({'code': controller.text.trim(), 'role': selectedRole ?? '🏠 Ev Arkadaşı'});
+                    Navigator.of(ctx).pop({
+                      'code': controller.text.trim().toUpperCase(),
+                      'role': selectedRole ?? '🏠 ${l10n.roleRoommate}',
+                    });
                   }
                 },
-                child: const Text('Katıl'),
+                child: Text(l10n.joinBtn),
               ),
             ],
           );
@@ -661,26 +672,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
       await ref
           .read(familyNotifierProvider.notifier)
-          .joinFamilyWithCode(code);
-          
-      // Rolü güncelle
-      final user = ref.read(userProvider).valueOrNull;
-      if (user != null) {
-        await ref.read(firestoreServiceProvider).updateUserProfile(user.uid, {'familyRole': familyRole});
-      }
+          .joinFamilyWithCode(code, familyRole: familyRole);
 
       final state = ref.read(familyNotifierProvider);
       if (state.hasError && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata: ${state.error}'),
+            content: Text(
+              _mapInviteError(l10n, state.error!),
+              style: const TextStyle(color: Colors.white),
+            ),
             backgroundColor: AppColors.error,
           ),
         );
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Aileye başarıyla katıldınız! 🎉'),
+          SnackBar(
+            content: Text(
+              l10n.joinedFamilyToast,
+              style: const TextStyle(color: Colors.white),
+            ),
             backgroundColor: AppColors.primary,
           ),
         );
@@ -880,7 +891,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   } else {
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Bağlantı açılamadı.')),
+                      SnackBar(content: Text(l10n.linkCouldNotOpen)),
                     );
                   }
                 },
@@ -1265,11 +1276,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       closeOverlay();
 
       if (context.mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(isEntitled
-                ? '🎉 Satın alımlarınız başarıyla geri yüklendi!'
-                : 'Geri yüklenecek etkin bir satın alma bulunamadı.'),
+                ? l10n.purchasesRestoredToast
+                : l10n.noPurchasesToRestore),
             backgroundColor: isEntitled ? AppColors.primary : AppColors.error,
           ),
         );
@@ -1277,9 +1289,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     } catch (e) {
       closeOverlay();
       if (context.mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Geri yükleme hatası: $e'),
+            content: Text(l10n.restoreError(e.toString())),
             backgroundColor: AppColors.error,
           ),
         );
@@ -1490,62 +1503,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
           const SizedBox(height: AppSpacing.md),
 
-          // Davet Kodu Satırı
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
-            ),
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHigh,
-              borderRadius: AppRadius.borderMd,
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.key_rounded,
-                    size: 18, color: colorScheme.tertiary),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Wrap(
-                    spacing: AppSpacing.xs,
-                    runSpacing: 2,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        '${l10n.inviteCode}:',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: SelectableText(
-                          family.inviteCode,
-                          maxLines: 1,
-                          style: AppTypography.titleSmall.copyWith(
-                            fontSize: 14,
-                            color: colorScheme.onSurface,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.0,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                IconButton(
-                  icon: const Icon(Icons.copy_rounded, size: 18),
-                  tooltip: l10n.copy,
-                  color: colorScheme.primary,
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                  padding: EdgeInsets.zero,
-                  onPressed: () => _copyInviteCode(family.inviteCode),
-                ),
-              ],
-            ),
+          // Dinamik (15 dk, tek kullanımlık) Davet Kodu Bölümü
+          _FamilyInviteSection(
+            family: family,
+            currentUser: currentUser,
+            onCopyCode: _copyInviteCode,
+            mapInviteError: _mapInviteError,
           ),
         ],
       ),
@@ -1560,18 +1523,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     List<UserModel> members,
     bool isCurrentOwner,
   ) {
+    final l10n = AppLocalizations.of(context)!;
     if (!isCurrentOwner) {
       showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Yetki Gerekli 🔐'),
-          content: const Text(
-            'Aile üyelerini yönetme ve gruptan çıkarma yetkisi sadece ev sahibine (aile kurucusuna) aittir.',
-          ),
+          title: Text(l10n.permissionRequiredAuthTitle),
+          content: Text(l10n.manageMembersOwnerOnlyDesc),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Anladım'),
+              child: Text(l10n.understoodBtn),
             ),
           ],
         ),
@@ -1579,177 +1541,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       return;
     }
 
-    _showManageMembersBottomSheet(context, family, members);
-  }
-
-  void _showManageMembersBottomSheet(
-    BuildContext context,
-    FamilyModel family,
-    List<UserModel> members,
-  ) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final cs = Theme.of(ctx).colorScheme;
-        final otherMembers = members.where((m) => m.uid != family.createdBy).toList();
-
-        return Consumer(
-          builder: (context, ref, child) {
-            return Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.7,
-              ),
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerLowest,
-                borderRadius: AppRadius.borderTopXl,
-              ),
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: cs.outlineVariant,
-                        borderRadius: AppRadius.borderFull,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    'Aile Üyelerini Yönet 👥',
-                    style: AppTypography.titleLarge.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Ev grubunuzdan çıkarmak istediğiniz üyenin yanındaki sil butonuna dokunabilirsiniz.',
-                    style: AppTypography.bodySmall.copyWith(color: cs.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  if (otherMembers.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                      child: Center(
-                        child: Text(
-                          'Ev grubunuzda henüz başka üye bulunmuyor.',
-                          style: AppTypography.bodyMedium.copyWith(color: cs.onSurfaceVariant),
-                        ),
-                      ),
-                    )
-                  else
-                    Expanded(
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: otherMembers.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-                        itemBuilder: (context, index) {
-                          final member = otherMembers[index];
-                          return Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                              vertical: AppSpacing.sm,
-                            ),
-                            decoration: BoxDecoration(
-                              color: cs.surfaceContainerLow,
-                              borderRadius: AppRadius.borderLg,
-                              border: Border.all(
-                                color: cs.outlineVariant.withValues(alpha: 0.3),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                UserAvatar(user: member, radius: 18),
-                                const SizedBox(width: AppSpacing.md),
-                                Expanded(
-                                  child: Text(
-                                    member.displayName,
-                                    style: AppTypography.bodyMedium.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: cs.onSurface,
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.person_remove_rounded,
-                                    color: AppColors.error,
-                                    size: 22,
-                                  ),
-                                  tooltip: 'Aileden Çıkar',
-                                  onPressed: () => _confirmRemoveMember(ctx, member),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _confirmRemoveMember(BuildContext modalContext, UserModel member) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Üyeyi Aileden Çıkar'),
-        content: Text(
-          '${member.displayName} kişisini ev grubunuzdan çıkarmak istediğinizden emin misiniz?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('İptal'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Evet, Çıkar'),
-          ),
-        ],
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => _ManageMembersScreen(family: family),
       ),
     );
-
-    if (confirmed == true && mounted) {
-      try {
-        await ref
-            .read(familyNotifierProvider.notifier)
-            .removeMember(member.uid);
-
-        if (modalContext.mounted) {
-          Navigator.of(modalContext).pop();
-        }
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('👋 ${member.displayName} aileden çıkarıldı.'),
-              backgroundColor: AppColors.primary,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Üye çıkarılırken hata oluştu: $e'),
-              backgroundColor: AppColors.error,
-            ),
-          );
-        }
-      }
-    }
   }
 
   Widget _buildMembersSection(
@@ -1959,6 +1755,468 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         fontWeight: FontWeight.bold,
         letterSpacing: 0.5,
       ),
+    );
+  }
+}
+
+class _ManageMembersScreen extends ConsumerWidget {
+  const _ManageMembersScreen({required this.family});
+
+  final FamilyModel family;
+
+  Future<void> _confirmRemoveMember(
+    BuildContext context,
+    WidgetRef ref,
+    UserModel member,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.removeMemberConfirmTitle),
+        content: Text(l10n.removeMemberConfirmDesc(member.displayName)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.confirmRemoveMemberBtn),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      try {
+        await ref
+            .read(familyNotifierProvider.notifier)
+            .removeMember(member.uid);
+
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.memberRemovedToast(member.displayName)),
+              backgroundColor: AppColors.primary,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.removeMemberError(e.toString())),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    final activeFamily = ref.watch(currentFamilyProvider).valueOrNull ?? family;
+    final members = ref.watch(familyMembersProvider).valueOrNull ?? const [];
+    final otherMembers =
+        members.where((m) => m.uid != activeFamily.createdBy).toList();
+
+    return Scaffold(
+      backgroundColor: cs.surface,
+      appBar: AppBar(
+        title: Text(
+          l10n.manageMembersTitle,
+          style: AppTypography.titleLarge.copyWith(
+            color: cs.onSurface,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        backgroundColor: cs.surface,
+        elevation: 0,
+        scrolledUnderElevation: 1,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.pageHorizontal,
+            vertical: AppSpacing.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.manageMembersSubtitle,
+                style: AppTypography.bodySmall.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              if (otherMembers.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                  child: Center(
+                    child: Text(
+                      l10n.noOtherMembersDesc,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: otherMembers.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.sm),
+                  itemBuilder: (context, index) {
+                    final member = otherMembers[index];
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerLow,
+                        borderRadius: AppRadius.borderLg,
+                        border: Border.all(
+                          color: cs.outlineVariant.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          UserAvatar(user: member, radius: 18),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Text(
+                              member.displayName,
+                              style: AppTypography.bodyMedium.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: cs.onSurface,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(
+                              Icons.person_remove_rounded,
+                              color: AppColors.error,
+                              size: 22,
+                            ),
+                            tooltip: l10n.removeFromFamilyTooltip,
+                            onPressed: () =>
+                                _confirmRemoveMember(context, ref, member),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              const SizedBox(height: AppSpacing.xl),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FamilyInviteSection extends ConsumerStatefulWidget {
+  const _FamilyInviteSection({
+    required this.family,
+    required this.currentUser,
+    required this.onCopyCode,
+    required this.mapInviteError,
+  });
+
+  final FamilyModel family;
+  final UserModel? currentUser;
+  final void Function(String code) onCopyCode;
+  final String Function(AppLocalizations l10n, Object error) mapInviteError;
+
+  @override
+  ConsumerState<_FamilyInviteSection> createState() =>
+      _FamilyInviteSectionState();
+}
+
+class _FamilyInviteSectionState extends ConsumerState<_FamilyInviteSection> {
+  Timer? _countdownTimer;
+  bool _isGenerating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _FamilyInviteSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.family.activeInviteCode != widget.family.activeInviteCode ||
+        oldWidget.family.activeInviteExpiresAtMs !=
+            widget.family.activeInviteExpiresAtMs) {
+      _syncTimer();
+    }
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    super.dispose();
+  }
+
+  void _syncTimer() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    if (!widget.family.hasActiveInviteAt(DateTime.now())) {
+      return;
+    }
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (!widget.family.hasActiveInviteAt(DateTime.now())) {
+        timer.cancel();
+        _countdownTimer = null;
+      }
+      setState(() {});
+    });
+  }
+
+  String _formatRemaining(Duration remaining) {
+    final totalSeconds = remaining.inSeconds < 0 ? 0 : remaining.inSeconds;
+    final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  Future<void> _handleGenerateInvite() async {
+    if (_isGenerating) return;
+    setState(() => _isGenerating = true);
+    try {
+      final l10n = AppLocalizations.of(context)!;
+      final generated = await ref
+          .read(familyNotifierProvider.notifier)
+          .generateInviteCode();
+      final state = ref.read(familyNotifierProvider);
+      if (!mounted) return;
+      if (state.hasError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              widget.mapInviteError(l10n, state.error!),
+              style: const TextStyle(color: Colors.white),
+            ),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      } else if (generated != null && generated.code.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.inviteCodeGeneratedToast,
+              style: const TextStyle(color: Colors.white),
+            ),
+            backgroundColor: AppColors.primary,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isGenerating = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final currentUid = widget.currentUser?.uid ?? '';
+    final isOwner = currentUid.isNotEmpty && widget.family.isOwner(currentUid);
+
+    if (!isOwner) {
+      return Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHigh,
+          borderRadius: AppRadius.borderMd,
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.key_rounded, size: 18, color: colorScheme.onSurfaceVariant),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                l10n.inviteCodeOwnerOnlyHint,
+                style: AppTypography.bodySmall.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final now = DateTime.now();
+    final hasActiveInvite = widget.family.hasActiveInviteAt(now);
+    final activeCode = widget.family.activeInviteCode ?? '';
+    final remaining = widget.family.remainingInviteDurationAt(now);
+    final wasExpired =
+        !hasActiveInvite && widget.family.activeInviteExpiresAtMs != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHigh,
+            borderRadius: AppRadius.borderMd,
+          ),
+          child: hasActiveInvite
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.key_rounded,
+                          size: 18,
+                          color: colorScheme.tertiary,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                '${l10n.inviteCode}:',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: SelectableText(
+                                  activeCode,
+                                  maxLines: 1,
+                                  style: AppTypography.titleSmall.copyWith(
+                                    fontSize: 14,
+                                    color: colorScheme.onSurface,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1.0,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        IconButton(
+                          icon: const Icon(Icons.copy_rounded, size: 18),
+                          tooltip: l10n.copyInviteCode,
+                          color: colorScheme.primary,
+                          visualDensity: VisualDensity.compact,
+                          constraints:
+                              const BoxConstraints(minWidth: 36, minHeight: 36),
+                          padding: EdgeInsets.zero,
+                          onPressed: () => widget.onCopyCode(activeCode),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.timer_outlined,
+                          size: 14,
+                          color: colorScheme.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            l10n.inviteCodeExpiresIn(
+                              _formatRemaining(remaining),
+                            ),
+                            style: AppTypography.labelSmall.copyWith(
+                              color: colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.inviteCodeSingleUseHint,
+                      style: AppTypography.labelSmall.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Icon(
+                      wasExpired
+                          ? Icons.timer_off_outlined
+                          : Icons.key_off_rounded,
+                      size: 18,
+                      color: wasExpired
+                          ? colorScheme.error
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        wasExpired
+                            ? l10n.inviteCodeExpiredLabel
+                            : l10n.noActiveInviteCode,
+                        style: AppTypography.bodySmall.copyWith(
+                          color: wasExpired
+                              ? colorScheme.error
+                              : colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        FilledButton.tonalIcon(
+          onPressed: _isGenerating ? null : _handleGenerateInvite,
+          icon: _isGenerating
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh_rounded, size: 18),
+          label: Text(l10n.generateNewInviteCode),
+        ),
+      ],
     );
   }
 }

@@ -135,7 +135,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                       size: 56, color: colorScheme.onSurfaceVariant),
                   const SizedBox(height: AppSpacing.md),
                   Text(
-                    'Liste yüklenemedi.',
+                    AppLocalizations.of(context)!.shoppingListLoadError,
                     style: AppTypography.titleMedium
                         .copyWith(color: colorScheme.onSurface),
                     textAlign: TextAlign.center,

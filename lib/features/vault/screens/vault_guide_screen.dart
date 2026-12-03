@@ -145,7 +145,7 @@ class VaultGuideScreen extends ConsumerWidget {
                           borderRadius: AppRadius.borderSm,
                         ),
                         child: Text(
-                          item.subCategoryLabel,
+                          item.localizedSubCategoryLabel(l10n),
                           style: AppTypography.labelSmall.copyWith(
                             color: colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w600,
@@ -159,7 +159,7 @@ class VaultGuideScreen extends ConsumerWidget {
                 // Düzenle İkonu
                 IconButton(
                   icon: const Icon(Icons.edit_outlined, size: 20),
-                  tooltip: 'Düzenle',
+                  tooltip: l10n.editTooltip,
                   onPressed: () =>
                       VaultGuideFormBottomSheet.show(context, item: item),
                 ),
@@ -192,7 +192,7 @@ class VaultGuideScreen extends ConsumerWidget {
                         size: 16, color: AppColors.primary),
                     const SizedBox(width: AppSpacing.xs),
                     Text(
-                      'Değer: ',
+                      l10n.valuePrefix,
                       style: AppTypography.bodySmall.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -207,14 +207,14 @@ class VaultGuideScreen extends ConsumerWidget {
                     ),
                     IconButton(
                       icon: const Icon(Icons.copy_rounded, size: 18),
-                      tooltip: 'Kopyala',
+                      tooltip: l10n.copy,
                       color: AppColors.primary,
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: valueText));
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content:
-                                Text('Bilgi kopyalandı! 📋 ($valueText)'),
+                                Text(l10n.infoCopiedToast(valueText)),
                           ),
                         );
                       },

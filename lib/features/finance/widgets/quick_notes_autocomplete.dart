@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/app_localizations.dart';
 import '../models/quick_note_model.dart';
 import '../providers/quick_notes_provider.dart';
 
@@ -10,7 +11,7 @@ import '../providers/quick_notes_provider.dart';
 /// [quickNotesProvider]'dan gelen hazır notları yazar yazarken filtreler.
 class QuickNotesAutocomplete extends ConsumerStatefulWidget {
   final TextEditingController controller;
-  final String label;
+  final String? label;
   final String? hintText;
   final String? Function(String?)? validator;
   final ValueChanged<QuickNoteModel> onNoteSelected;
@@ -18,7 +19,7 @@ class QuickNotesAutocomplete extends ConsumerStatefulWidget {
   const QuickNotesAutocomplete({
     super.key,
     required this.controller,
-    this.label = 'Kısa Açıklama / Not',
+    this.label,
     this.hintText,
     this.validator,
     required this.onNoteSelected,
@@ -124,6 +125,7 @@ class _QuickNotesAutocompleteState
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
 
     return CompositedTransformTarget(
       link: _layerLink,
@@ -131,7 +133,7 @@ class _QuickNotesAutocompleteState
         controller: widget.controller,
         focusNode: _focusNode,
         decoration: InputDecoration(
-          labelText: widget.label,
+          labelText: widget.label ?? l10n.shortDescriptionLabel,
           hintText: widget.hintText,
           border: const OutlineInputBorder(borderRadius: AppRadius.borderMd),
           contentPadding: const EdgeInsets.symmetric(

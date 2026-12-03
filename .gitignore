@@ -54,3 +54,6 @@ app.*.map.json
 key.properties
 *.jks
 *.keystore
+
+/functions/.env.local
+/functions/.secret.local

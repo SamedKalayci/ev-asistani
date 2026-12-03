@@ -80,7 +80,7 @@ class VaultMaintenanceScreen extends ConsumerWidget {
                         hintText: l10n.maintenanceTitleHint,
                         controller: titleController,
                         validator: (v) =>
-                            (v == null || v.trim().isEmpty) ? 'Bakım adı zorunludur.' : null,
+                            (v == null || v.trim().isEmpty) ? l10n.maintenanceNameRequired : null,
                       ),
                       const SizedBox(height: AppSpacing.md),
                       AppTextField(
@@ -124,8 +124,8 @@ class VaultMaintenanceScreen extends ConsumerWidget {
                             if (ctx.mounted) {
                               Navigator.pop(ctx);
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                    content: Text('Bakım görevi eklendi! 🛠️')),
+                                SnackBar(
+                                    content: Text(l10n.maintenanceAddedToast)),
                               );
                             }
                           }
@@ -269,12 +269,12 @@ class VaultMaintenanceScreen extends ConsumerWidget {
                         ),
                       ),
                     Text(
-                      item.remainingDaysText,
+                      item.localizedRemainingDaysText(l10n),
                       style: AppTypography.bodySmall.copyWith(
-                        color: item.remainingDaysText.contains('Geçti') && !isDone
+                        color: item.isOverdue && !isDone
                             ? AppColors.error
                             : colorScheme.onSurfaceVariant,
-                        fontWeight: item.remainingDaysText.contains('Geçti') && !isDone
+                        fontWeight: item.isOverdue && !isDone
                             ? FontWeight.bold
                             : FontWeight.normal,
                       ),

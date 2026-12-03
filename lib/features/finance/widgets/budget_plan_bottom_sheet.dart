@@ -99,8 +99,9 @@ class _BudgetPlanBottomSheetState extends ConsumerState<BudgetPlanBottomSheet> {
       }
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Hata: $e')),
+          SnackBar(content: Text(l10n.errorWithDetails(e.toString()))),
         );
       }
     } finally {
@@ -112,6 +113,7 @@ class _BudgetPlanBottomSheetState extends ConsumerState<BudgetPlanBottomSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final currencySymbol = ref.watch(currencySymbolProvider);
 
@@ -146,7 +148,7 @@ class _BudgetPlanBottomSheetState extends ConsumerState<BudgetPlanBottomSheet> {
           ),
           const SizedBox(height: AppSpacing.lg),
           Text(
-            'Kategori Bütçeleri',
+            l10n.categoryBudgets,
             style: AppTypography.headlineSmall.copyWith(
               fontWeight: FontWeight.bold,
               color: colorScheme.onSurface,
@@ -154,7 +156,7 @@ class _BudgetPlanBottomSheetState extends ConsumerState<BudgetPlanBottomSheet> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Aylık harcama hedeflerinizi belirleyin. İstemediğiniz kategorileri boş bırakabilirsiniz.',
+            l10n.budgetPlanDescription,
             style: AppTypography.bodyMedium.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
@@ -192,7 +194,7 @@ class _BudgetPlanBottomSheetState extends ConsumerState<BudgetPlanBottomSheet> {
                           child: AppTextField(
                             controller: _controllers[cat],
                             keyboardType: TextInputType.number,
-                            hintText: 'Limit ₺',
+                            hintText: l10n.limitWithCurrencyHint(currencySymbol),
                             prefixIcon: Center(
                               widthFactor: 1.0,
                               child: Text(
@@ -214,7 +216,7 @@ class _BudgetPlanBottomSheetState extends ConsumerState<BudgetPlanBottomSheet> {
           ),
           const SizedBox(height: AppSpacing.xxl),
           PrimaryButton(
-            text: 'Hedefleri Kaydet',
+            text: l10n.saveBudgets,
             onPressed: _isLoading ? null : _saveBudgets,
             isLoading: _isLoading,
             icon: Icons.save_rounded,

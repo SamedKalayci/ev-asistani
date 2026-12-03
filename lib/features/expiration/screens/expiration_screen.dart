@@ -127,7 +127,7 @@ class _ExpirationScreenState extends ConsumerState<ExpirationScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.clearExpired),
-        content: Text('Süresi dolmuş $expiredCount ürünü kalıcı olarak silmek istediğinizden emin misiniz?'),
+        content: Text(l10n.deleteExpiredConfirmDesc(expiredCount)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -208,7 +208,7 @@ class _ExpirationScreenState extends ConsumerState<ExpirationScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
-                    'Veriler yüklenemedi.',
+                    l10n.dataLoadError,
                     style: AppTypography.titleMedium.copyWith(
                       color: colorScheme.onSurface,
                     ),
@@ -396,7 +396,7 @@ class _ExpirationScreenState extends ConsumerState<ExpirationScreen> {
       child: ReminderCard(
         title: item.title,
         subtitle: item.location,
-        dateText: item.expirationDateText,
+        dateText: item.localizedExpirationDate(context),
         dateLabel: l10n.expirationDateLabel,
         statusText: _localizedStatusText(item, l10n),
         statusColor: item.statusColor,
@@ -414,7 +414,7 @@ class _ExpirationScreenState extends ConsumerState<ExpirationScreen> {
                   
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('"${item.title}" alışveriş listesine eklendi.')),
+                      SnackBar(content: Text(l10n.addedToShoppingListToast(item.title))),
                     );
                   }
                 },

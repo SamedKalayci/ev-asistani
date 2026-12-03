@@ -3,6 +3,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_shadows.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/app_localizations.dart';
 import '../models/recipe_model.dart';
 
 /// Yemek tarifi kart bileşeni.
@@ -20,6 +21,7 @@ class RecipeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
 
     return Container(
       decoration: BoxDecoration(
@@ -72,7 +74,7 @@ class RecipeCard extends StatelessWidget {
                           borderRadius: AppRadius.borderSm,
                         ),
                         child: Text(
-                          recipe.category,
+                          RecipeModel.localizedCategory(recipe.category, l10n),
                           style: AppTypography.labelSmall.copyWith(
                             color: colorScheme.onSecondaryContainer,
                             fontWeight: FontWeight.w600,
@@ -88,7 +90,7 @@ class RecipeCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            '${recipe.totalTimeMinutes} dk',
+                            '${recipe.totalTimeMinutes} ${l10n.minutesShort}',
                             style: AppTypography.labelSmall.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -136,7 +138,7 @@ class RecipeCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '${recipe.ingredients.length} Malzeme',
+                        l10n.ingredientsCardUnit(recipe.ingredients.length),
                         style: AppTypography.labelSmall.copyWith(
                           color: colorScheme.primary,
                           fontWeight: FontWeight.w600,
@@ -150,7 +152,7 @@ class RecipeCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '${recipe.servings} Kişilik',
+                        l10n.servingsCardUnit(recipe.servings),
                         style: AppTypography.labelSmall.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),

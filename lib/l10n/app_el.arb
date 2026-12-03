@@ -502,5 +502,449 @@
   "onboardingChip3A": "Έσοδα / Έξοδα",
   "onboardingChip3B": "Λήξη & Μηδέν Σπατάλη",
   "onboardingChip4A": "Κοινή Λίστα",
-  "onboardingChip4B": "Άμεσος Συγχρονισμός"
+  "onboardingChip4B": "Άμεσος Συγχρονισμός",
+  "errorWithDetails": "Error: {error}",
+  "operationErrorWithDetails": "An error occurred: {error}",
+  "closeTooltip": "Close",
+  "editTooltip": "Edit",
+  "removeTooltip": "Remove",
+  "viewLabel": "View",
+  "changeLabel": "Change",
+  "requiredField": "Required",
+  "optionalParen": "(Optional)",
+  "okBtn": "OK",
+  "understoodBtn": "Got It",
+  "searchHint": "Search...",
+  "linkCouldNotOpen": "Could not open link.",
+  "permissionRequiredTitle": "Permission Required",
+  "goToSettings": "Go to Settings",
+  "cameraPermissionRequiredDesc": "Camera permission is required to take photos. Please enable camera access in Settings.",
+  "galleryPermissionRequiredDesc": "Photo library permission is required. Please enable Photos access in Settings.",
+  "cameraPermissionDeniedDesc": "Camera permission was permanently denied. Please allow it in Settings.",
+  "galleryPermissionDeniedDesc": "Photo library permission was permanently denied. Please allow it in Settings.",
+  "imagePickError": "Error selecting image: {error}",
+  "filePickError": "Error selecting file: {error}",
+  "cameraOption": "📸 Camera",
+  "galleryOption": "🖼️ Gallery",
+  "pdfDocumentOption": "📄 PDF / Document",
+  "noDateLabel": "No Date",
+  "daysOverdueCount": "{count} Days Overdue",
+  "daysRemainingCount": "{count} Days Left",
+  "editProfileHomeTitle": "Edit Profile & Home Info",
+  "userAndHomeInfoSection": "USER & HOME INFORMATION",
+  "nameNicknameLabel": "Your Name / Nickname",
+  "nameExampleHint": "e.g. John Doe",
+  "familyRoleLabel": "Your Role in the Family",
+  "familyRoleHint": "e.g. House Owner, Mother, Father...",
+  "avatarOptionsSection": "AVATAR OPTIONS",
+  "saveProfileBtn": "Save Profile Info",
+  "enterValidNameWarning": "Please enter a valid name.",
+  "profileUpdatedToast": "Your profile information has been updated!",
+  "deleteAccountSubNotice": "Note: Deleting your account does not cancel active App Store / Google Play subscriptions.",
+  "currentPasswordLabel": "Current Password",
+  "accountDeleteFailed": "Could not delete account: {error}",
+  "inviteCodeCopiedToast": "Invite code ({code}) copied to clipboard! 📋",
+  "joinFamilyTitle": "Join Family with Invite Code",
+  "joinFamilyDesc": "Enter the invite code shared by your family member.",
+  "inviteCodeRequired": "Invite code is required.",
+  "inviteCodeInvalid": "Enter a valid invite code.",
+  "inviteCodeExampleHint": "e.g. AB12CD34EF",
+  "joinBtn": "Join",
+  "joinedFamilyToast": "Successfully joined the family! 🎉",
+  "noPurchasesToRestore": "No active purchases found to restore.",
+  "restoreError": "Restore error: {error}",
+  "permissionRequiredAuthTitle": "Permission Required 🔐",
+  "manageMembersOwnerOnlyDesc": "Only the house owner (family creator) has permission to manage or remove family members.",
+  "manageMembersTitle": "Manage Family Members 👥",
+  "manageMembersSubtitle": "Tap the remove icon next to a member to remove them from your home group.",
+  "noOtherMembersDesc": "There are no other members in your home group yet.",
+  "removeFromFamilyTooltip": "Remove from Family",
+  "removeMemberConfirmTitle": "Remove Member from Family",
+  "removeMemberConfirmDesc": "Are you sure you want to remove {name} from your home group?",
+  "confirmRemoveMemberBtn": "Yes, Remove",
+  "memberRemovedToast": "👋 {name} was removed from the family.",
+  "removeMemberError": "Error removing member: {error}",
+  "googleLinkedToast": "🎉 Your account was successfully linked with Google!",
+  "appleLinkedToast": "🎉 Your account was successfully linked with Apple!",
+  "linkError": "Linking error: {error}",
+  "invalidEmailShort": "Invalid email",
+  "passwordMinHint": "Password (Min 6 characters)",
+  "linkBtn": "Link",
+  "emailVerificationTitle": "Email Verification",
+  "emailVerificationSentBody": "A verification link has been sent to your email address. After confirming your email via the link, you can sign in with email.",
+  "selectDebtOrCreditWarning": "Please select Receivable or Payable.",
+  "deleteAccountTitle": "Delete Account",
+  "deleteAccountItemConfirm": "Are you sure you want to delete the account \"{title}\"?",
+  "editAccountTitle": "Edit Account",
+  "addNewAccountTitle": "Add New Account",
+  "accountTypeLabel": "Account Type",
+  "accountNameLabel": "Account Name (e.g. Wallet, Savings)",
+  "balanceAmountLabel": "Balance / Amount",
+  "bankNameOptionalLabel": "Bank Name (Optional)",
+  "limitLabel": "Limit",
+  "cutoffDayLabel": "Cutoff Day (e.g. 29)",
+  "personTypeLabel": "Contact Type",
+  "creditorOption": "Owed to Me",
+  "debtorOption": "I Owe",
+  "updateAccountBtn": "Update Account",
+  "saveAccountBtn": "Save Account",
+  "accountPaymentMethodLabel": "Account / Payment Method",
+  "unspecifiedOption": "Unspecified",
+  "autoInstallmentPayments": "Automatic Installment Payments",
+  "quickExpenseCardSubtitle": "Credit card expenses entered via Quick Expense",
+  "singlePaymentCreditCard": "Single Payment • Credit Card",
+  "ccShortBadge": "CC",
+  "spentOnCardThisMonth": "Spent on Credit Card This Month",
+  "nextMonthStatementNote": "Will appear on next month's statement",
+  "deleteInstallmentTitle": "Delete Installment?",
+  "deleteInstallmentDesc": "This expense has {count} installments. All {count} installment records will be deleted. Do you confirm?",
+  "deleteAllBtn": "Delete All",
+  "installmentsDeletedToast": "{title} - {count} installments deleted.",
+  "familyOrUserMissingError": "Error: Family or user information not found.",
+  "creditCardNoFreeBudgetNote": "Credit card expenses do not affect your free budget.",
+  "installmentCountLabel": "Installments",
+  "singlePaymentLabel": "Single Payment",
+  "installmentsCountOption": "{count} Installments",
+  "perMonthUnit": "mo",
+  "cardNoteOptionalLabel": "Card Note (optional)",
+  "recurringPaymentTitle": "Recurring Payment",
+  "applyChangeHowDesc": "How should this change be applied?",
+  "onlyThisRecordBtn": "Only This Record",
+  "allFutureRecurrencesBtn": "All Future Recurrences",
+  "deleteRecurringTitle": "Delete Recurring Record",
+  "deleteRecurringDesc": "Payment record \"{title}\" will be deleted. How would you like to apply this?",
+  "deleteAllFutureRecurrencesBtn": "Delete All Future Recurrences",
+  "deletePaymentRecordTitle": "Delete Payment Record",
+  "deletePaymentRecordDesc": "Are you sure you want to delete \"{title}\"?",
+  "markAsCollected": "Mark as Collected",
+  "repeatMonthlyNotice": "Automatically added each month from the selected date.",
+  "durationMonthsLabel": "Duration (Months)",
+  "monthsCountOption": "{count} Months",
+  "months12Option": "12 Months (1 Year)",
+  "months24MaxOption": "24 Months (2 Years - Max)",
+  "budgetNameExampleHint": "e.g. Vacation Fund, Car Maintenance...",
+  "limitWithCurrencyHint": "Limit ({symbol})",
+  "warrantyStatusExpired": "Expired",
+  "warrantyStatusUpcoming": "Expiring Soon",
+  "warrantyStatusActive": "Active",
+  "yearsMonthsLeft": "{years}y {months}m Left",
+  "yearsLeft": "{years}y Left",
+  "monthsDaysLeft": "{months}m {days}d Left",
+  "monthsLeft": "{months}m Left",
+  "warrantyFilterAll": "All ({count})",
+  "warrantyFilterActive": "Active ({count})",
+  "warrantyFilterUpcoming": "Expiring Soon ({count})",
+  "warrantyFilterExpired": "Expired ({count})",
+  "warrantiesLoadError": "Could not load warranty records.",
+  "invoiceAvailable": "Invoice Attached",
+  "noInvoice": "No Invoice",
+  "openInvoice": "Open Invoice",
+  "purchaseDateUpper": "PURCHASE DATE",
+  "warrantyEndUpper": "WARRANTY END",
+  "iconKitchen": "Fridge / Kitchen",
+  "iconAppliances": "Appliances",
+  "iconVacuum": "Vacuum",
+  "iconSmallAppliance": "Small Appliance",
+  "iconOther": "Other",
+  "iconBeverage": "Beverage",
+  "iconDairy": "Dairy",
+  "iconPreparedFood": "Prepared Food",
+  "iconProcessed": "Processed",
+  "noFileOrLinkError": "No file or link found to display.",
+  "documentAccessError": "Could not access the document or permission denied.",
+  "invoiceLinkOpenError": "Could not open invoice / document link.",
+  "localFileMissingError": "File not found on device or has been deleted.",
+  "fileOpenError": "Error opening file: {error}",
+  "selectInvoiceOrDocTitle": "Select Invoice / Document",
+  "takePhotoOption": "📸 Take Photo",
+  "chooseFromGalleryOption": "🖼️ Choose from Gallery",
+  "selectPdfDocOption": "📄 Select PDF / Document",
+  "invoiceDocumentLabel": "Invoice / Document",
+  "invoiceDocumentDefault": "Invoice Document",
+  "deleteExpiredConfirmDesc": "Are you sure you want to permanently delete {count} expired items?",
+  "dataLoadError": "Could not load data.",
+  "addedToShoppingListToast": "\"{title}\" added to shopping list.",
+  "fridgeDefaultLocation": "Fridge",
+  "generalDefaultBrand": "General",
+  "storeDefaultName": "Store",
+  "oneUnitLabel": "1 Item",
+  "daysOverdueShort": "{count}d Overdue",
+  "todayExclamation": "Today!",
+  "periodicMaintenanceTwoLines": "Periodic\nMaintenance",
+  "emailVerifiedSuccessToast": "Your email address has been verified! 🎉",
+  "emailNotVerifiedYetToast": "Email not verified yet. Please check your inbox or spam folder.",
+  "verificationCheckError": "Error checking verification: {error}",
+  "verificationResentToast": "Verification email resent! 📧 Please check your inbox.",
+  "emailSendFailed": "Could not send email.",
+  "tooManyRequestsError": "Too many requests. Please wait a moment and try again.",
+  "verifyEmailTitle": "Verify Your Email Address",
+  "verifyEmailSentTo": "We sent a verification link to {email}.",
+  "verifyEmailSentGeneric": "We sent a verification link to your account.",
+  "verifyEmailInstruction": "Please click the link in your email to verify your account.",
+  "iveVerifiedCheckBtn": "I Verified / Check",
+  "sendingLabel": "Sending...",
+  "resendEmailBtn": "Resend Email",
+  "backToLoginBtn": "Use Another Account / Back to Login",
+  "registerNameHint": "John Doe",
+  "registerPasswordHint": "At least 6 characters",
+  "paywallOfferingsNull": "Could not load subscription plans. Please check your connection and try again.",
+  "paywallNoCurrentOffering": "No active subscription offering found.",
+  "paywallMissingPackages": "Annual or monthly package details are unavailable.",
+  "paywallPackageError": "Plan error: {details}",
+  "paymentFailedError": "Payment failed: {error}",
+  "restoreFailedError": "Restore failed: {error}",
+  "defaultAnnualPrice": "$24.99 / Year",
+  "defaultMonthlyPrice": "$2.99 / Month",
+  "vaultPasswordsSubLabel": "🔑 Passwords & Codes",
+  "vaultWifiSubLabel": "📶 Wi-Fi & Network",
+  "vaultInstallationSubLabel": "⚡ Utilities & Subscriptions",
+  "vaultGeneralSubLabel": "ℹ️ General Home Info",
+  "contactUpdatedToast": "Contact updated! ✅",
+  "contactAddedToast": "New contact added! ✅",
+  "callFailedCopiedToast": "Could not start call, number copied! 📋 ({phone})",
+  "phoneCopiedToast": "Phone copied: {phone}",
+  "contactCopiedToast": "Number copied! 📋 ({phone})",
+  "docNoFileAttached": "This document has no attached file.",
+  "docOpenError": "Error opening document: {error}",
+  "docCopiedToast": "Document details copied to clipboard! 📋",
+  "openViewTooltip": "Open / View",
+  "shareDownloadTooltip": "Share / Download",
+  "existingFileLabel": "Existing file",
+  "valuePrefix": "Value: ",
+  "infoCopiedToast": "Info copied! 📋 ({value})",
+  "maintenanceNameRequired": "Maintenance name is required.",
+  "maintenanceAddedToast": "Maintenance task added! 🛠️",
+  "recipesTitle": "Recipes",
+  "recipesSubtitle": "Save your family recipes and send ingredients to your shopping list with one tap.",
+  "addRecipeBtn": "Add Recipe",
+  "recipesLoadError": "Could not load recipes.",
+  "searchRecipeHint": "Search recipes or ingredients...",
+  "noRecipesYetTitle": "No Recipes Yet",
+  "noRecipesFoundTitle": "No Recipes Found",
+  "addFirstRecipeDesc": "Tap \"Add Recipe\" to add your first family recipe.",
+  "selectAtLeastOneIngredient": "Please select at least one ingredient to add to your shopping list.",
+  "ingredientsAddedToShoppingToast": "{count} ingredients added to Shopping List! 🛒",
+  "deleteRecipeTitle": "Delete Recipe",
+  "deleteRecipeConfirm": "Are you sure you want to delete \"{title}\"?",
+  "recipeFetchError": "Could not load recipe: {error}",
+  "recipeNotFound": "Recipe not found.",
+  "ingredientsCountHeader": "Ingredients ({count})",
+  "deselectAll": "Deselect All",
+  "selectAll": "Select All",
+  "addIngredientsToShoppingBtn": "Add Ingredients to Shopping List",
+  "preparationHeader": "Preparation",
+  "noStepsAdded": "No preparation steps added.",
+  "prepLabel": "Prep",
+  "cookLabel": "Cook",
+  "servingsLabel": "Servings",
+  "minutesShort": "min",
+  "servingsUnit": "{count} Servings",
+  "servingsCardUnit": "{count} Servings",
+  "ingredientsCardUnit": "{count} Ingredients",
+  "addAtLeastOneIngredient": "Please add at least one ingredient.",
+  "editRecipeTitle": "Edit Recipe",
+  "newRecipeTitle": "Add New Recipe",
+  "recipeNameLabel": "Recipe Name",
+  "recipeNameHint": "e.g. Lentil Soup, Roast Chicken...",
+  "recipeNameRequired": "Recipe name is required.",
+  "recipeDescOptional": "Description (Optional)",
+  "recipeDescHint": "Short summary...",
+  "prepTimeMinLabel": "Prep (min)",
+  "cookTimeMinLabel": "Cook (min)",
+  "imageUrlOptionalLabel": "Image URL (Optional)",
+  "ingredientsLabel": "Ingredients",
+  "addIngredientBtn": "Add Ingredient",
+  "ingredientNameHint": "Ingredient (e.g. Flour)",
+  "ingredientAmountHint": "Amount (e.g. 2)",
+  "ingredientUnitHint": "Unit (cup)",
+  "preparationStepsHeader": "Preparation Steps",
+  "addStepBtn": "Add Step",
+  "stepDescHint": "Step {step} instructions...",
+  "createRecipeBtn": "Create Recipe",
+  "recipeCatMain": "Main Course",
+  "recipeCatSoup": "Soup",
+  "recipeCatDessert": "Dessert",
+  "recipeCatSalad": "Salad",
+  "recipeCatBreakfast": "Breakfast",
+  "recipeCatPastry": "Pastry",
+  "recipeCatSnack": "Snack",
+  "shoppingListLoadError": "Could not load shopping list.",
+  "installmentsProgress": "Installment {current} of {total}",
+  "@installmentsProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "savedInstallmentsToast": "Saved as {count} installments!",
+  "@savedInstallmentsToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "monthlyInstallmentBreakdown": "{count} × {amount} {currency} / mo",
+  "@monthlyInstallmentBreakdown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfTransactionDetailsHeader": "Transaction Details ({count} Items)",
+  "@pdfTransactionDetailsHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifExpExpiredBody": "{title} expires today! ({location})",
+  "@notifExpExpiredBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "notifExpSoonBody": "{title} expires in {days} days. ({location})",
+  "@notifExpSoonBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      },
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "notifWarrantyExpiredBody": "Warranty for {name} ({brand}) expires today!",
+  "@notifWarrantyExpiredBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "notifWarrantySoonBody": "Warranty for {name} ({brand}) expires in {days} days.",
+  "@notifWarrantySoonBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "brand": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "notifMaintenanceTodayBody": "Maintenance for {title} is due today!",
+  "@notifMaintenanceTodayBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "notifMaintenanceSoonBody": "Maintenance for {title} is due in {days} days.",
+  "@notifMaintenanceSoonBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteCodeNotFoundError": "No home found for invite code \"{code}\".",
+  "@inviteCodeNotFoundError": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseAddedToast": "Expense added!",
+  "cardNoteHint": "e.g. Visa, Mastercard, Amex...",
+  "pdfReportTitle": "Home Assistant - Finance and Cash Flow Report",
+  "pdfColTitle": "Title",
+  "pdfColType": "Type",
+  "pdfColCategory": "Category",
+  "pdfColAmount": "Amount",
+  "pdfColStatus": "Status",
+  "pdfColDate": "Date",
+  "pdfStatusPaid": "Paid",
+  "pdfStatusPending": "Pending",
+  "pdfReportFileName": "Home_Assistant_Finance_Report.pdf",
+  "incomeLabel": "Income",
+  "expenseLabel": "Expense",
+  "homeFallbackTitle": "My Home",
+  "proCashFlowBannerTitle": "Upgrade to PRO to View Free Cash Flow",
+  "proCashFlowBannerSubtitle": "Track your monthly net cash flow and available budget with live charts.",
+  "notifExpirationChannelName": "Expiration Date Alerts",
+  "notifExpirationChannelDesc": "Scheduled alerts for items nearing expiration.",
+  "notifWarrantyChannelName": "Warranty Expiration Alerts",
+  "notifWarrantyChannelDesc": "Scheduled alerts for items nearing warranty expiration.",
+  "notifMaintenanceChannelName": "Periodic Maintenance Alerts",
+  "notifMaintenanceChannelDesc": "Scheduled alerts for upcoming periodic maintenance.",
+  "notifExpExpiredTitle": "⚠️ Item Expired!",
+  "notifExpSoonTitle": "⏳ Expiration Approaching!",
+  "notifWarrantyExpiredTitle": "⚠️ Warranty Expired!",
+  "notifWarrantySoonTitle": "🛡️ Warranty Expiring Soon!",
+  "notifMaintenanceTitle": "🛠️ Maintenance Reminder",
+  "roleOwnerLabel": "Owner",
+  "roleAdminLabel": "Admin",
+  "roleMemberLabel": "Member",
+  "emailNotVerifiedSignInError": "Please verify your email address via the confirmation link first.",
+  "invalidInviteCodeError": "Invalid invite code.",
+  "iconPhone": "Phone",
+  "iconAc": "Air Conditioner",
+  "iconCamera": "Camera",
+  "iconAudio": "Audio System",
+  "iconWatch": "Watch/Wearable",
+  "iconMeat": "Meat",
+  "iconEgg": "Eggs",
+  "iconSauce": "Sauce",
+  "iconVegetable": "Vegetables",
+  "iconBread": "Bread",
+  "iconCheese": "Cheese",
+  "iconFruit": "Fruit",
+  "generateNewInviteCode": "Generate New Invite Code",
+  "copyInviteCode": "Copy Invite Code",
+  "inviteCodeExpiresIn": "Expires in {time}",
+  "inviteCodeExpiredLabel": "Invite code expired",
+  "noActiveInviteCode": "No active invite code yet. Generate a single-use code valid for 15 minutes.",
+  "inviteCodeSingleUseHint": "Single-use • Generating a new code invalidates the previous one",
+  "inviteCodeOwnerOnlyHint": "Only the family owner can generate invite codes.",
+  "inviteCodeGeneratedToast": "New invite code generated (valid for 15 min).",
+  "inviteCodeExpiredError": "This invite code has expired. Ask the family owner for a new code.",
+  "inviteCodeUsedError": "This invite code has already been used. Ask the family owner for a new code.",
+  "inviteCodeInvalidError": "Invalid invite code. Please check the code and try again.",
+  "inviteAlreadyInFamilyError": "You are already a member of another family. Please leave your current family first.",
+  "inviteAlreadyMemberError": "You are already a member of this family.",
+  "inviteRateLimitedError": "Too many attempts. Please wait a moment and try again.",
+  "inviteOwnerOnlyError": "Only the family owner can perform this action."
 }

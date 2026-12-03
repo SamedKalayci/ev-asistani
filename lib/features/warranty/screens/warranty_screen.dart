@@ -166,7 +166,7 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> {
                       size: 56, color: colorScheme.onSurfaceVariant),
                   const SizedBox(height: AppSpacing.md),
                   Text(
-                    'Garanti kayıtları yüklenemedi.',
+                    l10n.warrantiesLoadError,
                     style: AppTypography.titleMedium
                         .copyWith(color: colorScheme.onSurface),
                     textAlign: TextAlign.center,
@@ -330,6 +330,7 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> {
 
   Widget _buildFilterChips(
       ColorScheme colorScheme, List<WarrantyModel> allItems) {
+    final l10n = AppLocalizations.of(context)!;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -337,14 +338,14 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> {
           _buildFilterChip(
             filter: WarrantyStatusFilter.all,
             label:
-                'Tümü (${_countByFilter(allItems, WarrantyStatusFilter.all)})',
+                l10n.warrantyFilterAll(_countByFilter(allItems, WarrantyStatusFilter.all)),
             colorScheme: colorScheme,
           ),
           const SizedBox(width: AppSpacing.sm),
           _buildFilterChip(
             filter: WarrantyStatusFilter.active,
             label:
-                'Aktif (${_countByFilter(allItems, WarrantyStatusFilter.active)})',
+                l10n.warrantyFilterActive(_countByFilter(allItems, WarrantyStatusFilter.active)),
             colorScheme: colorScheme,
             accentColor: AppColors.primary,
           ),
@@ -352,7 +353,7 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> {
           _buildFilterChip(
             filter: WarrantyStatusFilter.upcoming,
             label:
-                'Yaklaşanlar (${_countByFilter(allItems, WarrantyStatusFilter.upcoming)})',
+                l10n.warrantyFilterUpcoming(_countByFilter(allItems, WarrantyStatusFilter.upcoming)),
             colorScheme: colorScheme,
             accentColor: AppColors.tertiary,
           ),
@@ -360,7 +361,7 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> {
           _buildFilterChip(
             filter: WarrantyStatusFilter.expired,
             label:
-                'Süresi Dolanlar (${_countByFilter(allItems, WarrantyStatusFilter.expired)})',
+                l10n.warrantyFilterExpired(_countByFilter(allItems, WarrantyStatusFilter.expired)),
             colorScheme: colorScheme,
             accentColor: AppColors.error,
           ),

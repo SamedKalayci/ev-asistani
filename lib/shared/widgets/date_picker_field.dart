@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../l10n/app_localizations.dart';
 import 'app_text_field.dart';
 
 /// Son kullanma ve garanti ekranlarında ortak tarih seçici (DatePickerField) bileşeni.
@@ -44,7 +45,7 @@ class DatePickerField extends StatelessWidget {
   const DatePickerField({
     super.key,
     this.label,
-    this.hintText = 'Tarih Seçiniz',
+    this.hintText,
     this.selectedDate,
     this.onDateSelected,
     this.firstDate,
@@ -119,7 +120,7 @@ class DatePickerField extends StatelessWidget {
 
     return AppTextField(
       label: label,
-      hintText: hintText,
+      hintText: hintText ?? AppLocalizations.of(context)?.selectDateHint,
       controller: TextEditingController(text: formattedText),
       readOnly: true,
       enabled: enabled,

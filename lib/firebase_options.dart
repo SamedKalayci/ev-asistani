@@ -2,22 +2,86 @@
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 /// Default [FirebaseOptions] for use with `Firebase.initializeApp`.
 class DefaultFirebaseOptions {
+  static String _env(String key, String fallback) {
+    if (!dotenv.isInitialized) return fallback;
+    final value = dotenv.env[key]?.trim();
+    return (value != null && value.isNotEmpty) ? value : fallback;
+  }
+
+  static FirebaseOptions _withOverrides(
+    FirebaseOptions defaults, {
+    required String apiKeyEnv,
+    required String appIdEnv,
+    String? authDomainEnv,
+    String? measurementIdEnv,
+    String? iosClientIdEnv,
+    String? iosBundleIdEnv,
+  }) {
+    return FirebaseOptions(
+      apiKey: _env(apiKeyEnv, defaults.apiKey),
+      appId: _env(appIdEnv, defaults.appId),
+      messagingSenderId: _env(
+        'FIREBASE_MESSAGING_SENDER_ID',
+        defaults.messagingSenderId,
+      ),
+      projectId: _env('FIREBASE_PROJECT_ID', defaults.projectId),
+      authDomain: authDomainEnv != null
+          ? _env(authDomainEnv, defaults.authDomain ?? '')
+          : defaults.authDomain,
+      storageBucket: _env(
+        'FIREBASE_STORAGE_BUCKET',
+        defaults.storageBucket ?? '',
+      ),
+      measurementId: measurementIdEnv != null
+          ? _env(measurementIdEnv, defaults.measurementId ?? '')
+          : defaults.measurementId,
+      iosClientId: iosClientIdEnv != null
+          ? _env(iosClientIdEnv, defaults.iosClientId ?? '')
+          : defaults.iosClientId,
+      iosBundleId: iosBundleIdEnv != null
+          ? _env(iosBundleIdEnv, defaults.iosBundleId ?? '')
+          : defaults.iosBundleId,
+    );
+  }
+
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      return web;
+      return _withOverrides(
+        web,
+        apiKeyEnv: 'FIREBASE_WEB_API_KEY',
+        appIdEnv: 'FIREBASE_WEB_APP_ID',
+        authDomainEnv: 'FIREBASE_WEB_AUTH_DOMAIN',
+        measurementIdEnv: 'FIREBASE_WEB_MEASUREMENT_ID',
+      );
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
-        return android;
+        return _withOverrides(
+          android,
+          apiKeyEnv: 'FIREBASE_ANDROID_API_KEY',
+          appIdEnv: 'FIREBASE_ANDROID_APP_ID',
+        );
       case TargetPlatform.iOS:
-        return ios;
       case TargetPlatform.macOS:
-        return ios;
+        return _withOverrides(
+          ios,
+          apiKeyEnv: 'FIREBASE_IOS_API_KEY',
+          appIdEnv: 'FIREBASE_IOS_APP_ID',
+          iosClientIdEnv: 'FIREBASE_IOS_CLIENT_ID',
+          iosBundleIdEnv: 'FIREBASE_IOS_BUNDLE_ID',
+        );
       case TargetPlatform.windows:
-        return web;
+        return _withOverrides(
+          web,
+          apiKeyEnv: 'FIREBASE_WEB_API_KEY',
+          appIdEnv: 'FIREBASE_WEB_APP_ID',
+          authDomainEnv: 'FIREBASE_WEB_AUTH_DOMAIN',
+          measurementIdEnv: 'FIREBASE_WEB_MEASUREMENT_ID',
+        );
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux.',

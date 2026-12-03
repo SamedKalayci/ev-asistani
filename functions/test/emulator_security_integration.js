@@ -275,7 +275,19 @@ async function waitForCondition(fn, description, timeoutMs = 12000) {
   assert.fail(`Timed out waiting for: ${description} (last=${JSON.stringify(lastVal)})`);
 }
 
-async function createFamilyViaBatch({ familyId, inviteCode, familyName, owner }) {
+async function callCallable(functionName, data, idToken) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (idToken) headers.Authorization = `Bearer ${idToken}`;
+  const res = await fetch(`${FUNCTIONS_BASE}/${functionName}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ data }),
+  });
+  const body = await res.json().catch(() => ({}));
+  return { status: res.status, ok: res.ok, body };
+}
+
+async function createFamilyViaBatch({ familyId, familyName, owner }) {
   const now = new Date();
   const res = await fsCommit(
     [
@@ -286,21 +298,9 @@ async function createFamilyViaBatch({ familyId, inviteCode, familyName, owner })
             familyId,
             familyName,
             name: familyName,
-            inviteCode,
             memberUids: [owner.uid],
             memberIds: [owner.uid],
             createdBy: owner.uid,
-            ownerId: owner.uid,
-            createdAt: now,
-          }),
-        },
-        currentDocument: { exists: false },
-      },
-      {
-        update: {
-          name: docResourceName(`familyInvites/${inviteCode}`),
-          fields: toFsFields({
-            familyId,
             ownerId: owner.uid,
             createdAt: now,
           }),
@@ -325,6 +325,15 @@ async function createFamilyViaBatch({ familyId, inviteCode, familyName, owner })
   return res;
 }
 
+async function joinFamilyViaCallable({ owner, member, familyId }) {
+  const genRes = await callCallable('generateFamilyInviteCode', { familyId }, owner.idToken);
+  assert.equal(genRes.status, 200, `generateFamilyInviteCode failed: ${JSON.stringify(genRes.body)}`);
+  const code = genRes.body.result.code;
+  const redeemRes = await callCallable('redeemFamilyInviteCode', { code }, member.idToken);
+  assert.equal(redeemRes.status, 200, `redeemFamilyInviteCode failed: ${JSON.stringify(redeemRes.body)}`);
+  return code;
+}
+
 // ── Test Suite Lifecycle ──────────────────────────────────────────────────────
 
 let rcServer;
@@ -343,7 +352,7 @@ test.after(async () => {
 
 // ── 1. Strict Rules: Family Creation, Invites, Membership, Ownership, Premium ─
 
-test('strict rules: family creation validates 10-char invite, ownership, and blocks billing fields', async () => {
+test('strict rules: family creation validates ownership, blocks client invite/billing writes, and locks familyInvites', async () => {
   const owner = await createTestUser('strict-owner');
   const other = await createTestUser('strict-other');
 
@@ -356,15 +365,41 @@ test('strict rules: family creation validates 10-char invite, ownership, and blo
     'other creates own profile'
   );
 
-  // Legacy 6-char invite code MUST be rejected under strict rules
+  // Client-supplied inviteCode or activeInviteCode MUST be rejected under strict rules
   assertDenied(
-    await createFamilyViaBatch({
-      familyId: 'fam-legacy-6',
-      inviteCode: 'AB12CD',
-      familyName: 'Legacy Family',
-      owner,
-    }),
-    'strict createFamily with 6-char inviteCode'
+    await fsCreateDoc(
+      'families',
+      'fam-client-invite',
+      {
+        familyId: 'fam-client-invite',
+        familyName: 'ClientInvite',
+        inviteCode: 'AB12CD34EF',
+        memberUids: [owner.uid],
+        memberIds: [owner.uid],
+        createdBy: owner.uid,
+        ownerId: owner.uid,
+      },
+      owner.idToken
+    ),
+    'strict createFamily with client inviteCode'
+  );
+  assertDenied(
+    await fsCreateDoc(
+      'families',
+      'fam-active-invite',
+      {
+        familyId: 'fam-active-invite',
+        familyName: 'ActiveInvite',
+        activeInviteCode: 'AB12CD34EF',
+        activeInviteExpiresAtMs: Date.now() + 900000,
+        memberUids: [owner.uid],
+        memberIds: [owner.uid],
+        createdBy: owner.uid,
+        ownerId: owner.uid,
+      },
+      owner.idToken
+    ),
+    'strict createFamily with activeInviteCode'
   );
 
   // Mismatched ownerId or extra members MUST be rejected
@@ -375,7 +410,6 @@ test('strict rules: family creation validates 10-char invite, ownership, and blo
       {
         familyId: 'fam-bad-members',
         familyName: 'Bad',
-        inviteCode: 'CODE123456',
         memberUids: [owner.uid, other.uid],
         memberIds: [owner.uid, other.uid],
         createdBy: owner.uid,
@@ -393,7 +427,6 @@ test('strict rules: family creation validates 10-char invite, ownership, and blo
       {
         familyId: 'fam-bad-billing',
         familyName: 'Paid',
-        inviteCode: 'CODE123457',
         memberUids: [owner.uid],
         memberIds: [owner.uid],
         createdBy: owner.uid,
@@ -405,22 +438,25 @@ test('strict rules: family creation validates 10-char invite, ownership, and blo
     'createFamily with protected isAdFree'
   );
 
-  // Orphan or short familyInvites doc MUST be rejected
+  // Client familyInvites create & inviteRateLimits writes MUST be rejected
   assertDenied(
     await fsCreateDoc(
       'familyInvites',
-      'SHORT1',
+      'SHORT12345',
       { familyId: 'fam-nonexistent', ownerId: owner.uid, createdAt: new Date() },
       owner.idToken
     ),
-    'create orphan short invite'
+    'client create familyInvites'
+  );
+  assertDenied(
+    await fsCreateDoc('inviteRateLimits', `redeem_${owner.uid}`, { timestamps: [] }, owner.idToken),
+    'client create inviteRateLimits'
   );
 
-  // Valid atomic 10-char family creation succeeds
+  // Valid family creation without client inviteCode succeeds
   assertAllowed(
     await createFamilyViaBatch({
       familyId: 'fam-strict-1',
-      inviteCode: 'STRICTCODE1',
       familyName: 'Yilmaz Ailesi',
       owner,
     }),
@@ -428,7 +464,7 @@ test('strict rules: family creation validates 10-char invite, ownership, and blo
   );
 });
 
-test('strict rules: invitations block list/unauth, enforce valid invite on join, and isolate membership', async () => {
+test('strict rules: blocks direct client family join, blocks familyInvites client reads, and enforces callable join isolation', async () => {
   const owner = await createTestUser('inv-owner');
   const member = await createTestUser('inv-member');
   const outsider = await createTestUser('inv-outsider');
@@ -441,34 +477,25 @@ test('strict rules: invitations block list/unauth, enforce valid invite on join,
   }
 
   const familyId = 'fam-strict-join';
-  const inviteCode = 'JOINCODE10';
   assertAllowed(
-    await createFamilyViaBatch({ familyId, inviteCode, familyName: 'Evim', owner }),
+    await createFamilyViaBatch({ familyId, familyName: 'Evim', owner }),
     'create family for invite tests'
   );
 
-  // Invite lookup rules: unauth get denied, list denied, signed-in get allowed
-  assertDenied(await fsGetDoc(`familyInvites/${inviteCode}`, null), 'unauth get invite');
+  // Seeded or generated familyInvites doc is strictly non-readable/non-writable from clients
+  await adminDb.collection('familyInvites').doc('SEEDEDCODE').set({
+    code: 'SEEDEDCODE',
+    familyId,
+    ownerId: owner.uid,
+    status: 'active',
+    expiresAtMs: Date.now() + 900000,
+  });
+  assertDenied(await fsGetDoc('familyInvites/SEEDEDCODE', null), 'unauth get invite');
+  assertDenied(await fsGetDoc('familyInvites/SEEDEDCODE', member.idToken), 'signed-in get invite denied');
   assertDenied(await fsListCollection('familyInvites', member.idToken), 'list familyInvites');
-  assertAllowed(await fsGetDoc(`familyInvites/${inviteCode}`, member.idToken), 'signed-in get invite');
 
-  // Joining without valid invite or adding wrong UID or writing outsider user.familyId is denied
+  // Direct client-side join (even when knowing an active code!) MUST be denied
   assertDenied(
-    await fsPatchDoc(
-      `families/${familyId}`,
-      { memberUids: [owner.uid, outsider.uid], memberIds: [owner.uid, outsider.uid], updatedAt: new Date() },
-      member.idToken
-    ),
-    'member trying to add outsider UID'
-  );
-
-  assertDenied(
-    await fsPatchDoc(`users/${outsider.uid}`, { familyId }, outsider.idToken, ['familyId']),
-    'outsider setting familyId without being in family'
-  );
-
-  // Valid atomic join batch succeeds
-  assertAllowed(
     await fsCommit(
       [
         {
@@ -497,8 +524,16 @@ test('strict rules: invitations block list/unauth, enforce valid invite on join,
       ],
       member.idToken
     ),
-    'valid member join batch'
+    'direct client self-join blocked by strict rules'
   );
+
+  assertDenied(
+    await fsPatchDoc(`users/${outsider.uid}`, { familyId }, outsider.idToken, ['familyId']),
+    'outsider setting familyId without being in family'
+  );
+
+  // Server callable join succeeds
+  await joinFamilyViaCallable({ owner, member, familyId });
 
   // Membership permissions & isolation
   assertAllowed(await fsGetDoc(`families/${familyId}`, member.idToken), 'member reads family');
@@ -555,33 +590,8 @@ test('strict rules: invitations block list/unauth, enforce valid invite on join,
     'non-owner leaves family voluntarily'
   );
 
-  // Re-join and test owner rename + owner removing member
-  assertAllowed(
-    await fsCommit(
-      [
-        {
-          update: {
-            name: docResourceName(`families/${familyId}`),
-            fields: toFsFields({
-              memberUids: [owner.uid, member.uid],
-              memberIds: [owner.uid, member.uid],
-              updatedAt: new Date(),
-            }),
-          },
-          updateMask: { fieldPaths: ['memberUids', 'memberIds', 'updatedAt'] },
-        },
-        {
-          update: {
-            name: docResourceName(`users/${member.uid}`),
-            fields: toFsFields({ familyId, role: 'member', updatedAt: new Date() }),
-          },
-          updateMask: { fieldPaths: ['familyId', 'role', 'updatedAt'] },
-        },
-      ],
-      member.idToken
-    ),
-    'member re-joins family'
-  );
+  // Re-join via callable and test owner rename + owner removing member
+  await joinFamilyViaCallable({ owner, member, familyId });
 
   assertAllowed(
     await fsPatchDoc(`families/${familyId}`, { familyName: 'Yeni Ev', name: 'Yeni Ev', updatedAt: new Date() }, owner.idToken),
@@ -630,35 +640,8 @@ test('strict rules: ownership transfer succeeds only for owner transferring to r
   }
 
   const familyId = 'fam-xfer-1';
-  const inviteCode = 'XFERCODE10';
-  assertAllowed(await createFamilyViaBatch({ familyId, inviteCode, familyName: 'Xfer', owner }), 'create xfer family');
-
-  assertAllowed(
-    await fsCommit(
-      [
-        {
-          update: {
-            name: docResourceName(`families/${familyId}`),
-            fields: toFsFields({
-              memberUids: [owner.uid, member.uid],
-              memberIds: [owner.uid, member.uid],
-              updatedAt: new Date(),
-            }),
-          },
-          updateMask: { fieldPaths: ['memberUids', 'memberIds', 'updatedAt'] },
-        },
-        {
-          update: {
-            name: docResourceName(`users/${member.uid}`),
-            fields: toFsFields({ familyId, role: 'member', updatedAt: new Date() }),
-          },
-          updateMask: { fieldPaths: ['familyId', 'role', 'updatedAt'] },
-        },
-      ],
-      member.idToken
-    ),
-    'member joins xfer family'
-  );
+  assertAllowed(await createFamilyViaBatch({ familyId, familyName: 'Xfer', owner }), 'create xfer family');
+  await joinFamilyViaCallable({ owner, member, familyId });
 
   // Non-owner cannot transfer ownership
   assertDenied(
@@ -692,32 +675,19 @@ test('strict rules: ownership transfer succeeds only for owner transferring to r
     'owner transferring to outsider'
   );
 
-  // Owner transfers ownership to member + updates invite ownerId atomically
+  // Owner transfers ownership to remaining member atomically
   assertAllowed(
-    await fsCommit(
-      [
-        {
-          update: {
-            name: docResourceName(`families/${familyId}`),
-            fields: toFsFields({
-              ownerId: member.uid,
-              createdBy: member.uid,
-              memberUids: [member.uid],
-              memberIds: [member.uid],
-              updatedAt: new Date(),
-            }),
-          },
-          updateMask: { fieldPaths: ['ownerId', 'createdBy', 'memberUids', 'memberIds', 'updatedAt'] },
-        },
-        {
-          update: {
-            name: docResourceName(`familyInvites/${inviteCode}`),
-            fields: toFsFields({ ownerId: member.uid }),
-          },
-          updateMask: { fieldPaths: ['ownerId'] },
-        },
-      ],
-      owner.idToken
+    await fsPatchDoc(
+      `families/${familyId}`,
+      {
+        ownerId: member.uid,
+        createdBy: member.uid,
+        memberUids: [member.uid],
+        memberIds: [member.uid],
+        updatedAt: new Date(),
+      },
+      owner.idToken,
+      ['ownerId', 'createdBy', 'memberUids', 'memberIds', 'updatedAt']
     ),
     'valid atomic ownership transfer'
   );
@@ -762,7 +732,7 @@ test('strict rules: blocks all protected billing writes and restricts server-onl
 
   const familyId = 'fam-prem-1';
   assertAllowed(
-    await createFamilyViaBatch({ familyId, inviteCode: 'PREMCODE10', familyName: 'Prem', owner }),
+    await createFamilyViaBatch({ familyId, familyName: 'Prem', owner }),
     'create family for premium tests'
   );
 
@@ -832,49 +802,26 @@ test('storage rules: isolates users and families paths, enforces image type and 
 
   const familyId = 'fam-storage-1';
   assertAllowed(
-    await createFamilyViaBatch({ familyId, inviteCode: 'STORCODE10', familyName: 'StorageFam', owner }),
+    await createFamilyViaBatch({ familyId, familyName: 'StorageFam', owner }),
     'create family for storage tests'
   );
-  assertAllowed(
-    await fsCommit(
-      [
-        {
-          update: {
-            name: docResourceName(`families/${familyId}`),
-            fields: toFsFields({
-              memberUids: [owner.uid, member.uid],
-              memberIds: [owner.uid, member.uid],
-              updatedAt: new Date(),
-            }),
-          },
-          updateMask: { fieldPaths: ['memberUids', 'memberIds', 'updatedAt'] },
-        },
-        {
-          update: {
-            name: docResourceName(`users/${member.uid}`),
-            fields: toFsFields({ familyId, role: 'member', updatedAt: new Date() }),
-          },
-          updateMask: { fieldPaths: ['familyId', 'role', 'updatedAt'] },
-        },
-      ],
-      member.idToken
-    ),
-    'member joins storage family'
-  );
+  await joinFamilyViaCallable({ owner, member, familyId });
 
   const imgBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
   const pdfBytes = Buffer.from('%PDF-1.4\nhello');
   const userAvatar = `users/${owner.uid}/avatar.jpg`;
   const familyDoc = `families/${familyId}/vault/doc.pdf`;
 
-  // Users path
+  // Users path: owner and co-family member allowed; outsider and unauth denied
   assertAllowed(await storageUpload(userAvatar, imgBytes, 'image/jpeg', owner.idToken), 'owner uploads avatar image');
   assertDenied(
     await storageUpload(`users/${owner.uid}/bad.pdf`, pdfBytes, 'application/pdf', owner.idToken),
     'owner uploads non-image to users/'
   );
   assertDenied(await storageUpload(userAvatar, imgBytes, 'image/jpeg', outsider.idToken), 'outsider overwrites avatar');
-  assertAllowed(await storageRead(userAvatar, outsider.idToken), 'signed-in user reads avatar');
+  assertAllowed(await storageRead(userAvatar, owner.idToken), 'owner reads avatar');
+  assertAllowed(await storageRead(userAvatar, member.idToken), 'co-family member reads avatar');
+  assertDenied(await storageRead(userAvatar, outsider.idToken), 'outsider blocked from other user avatar');
   assertDenied(await storageRead(userAvatar, null), 'unauth user reads avatar');
   assertDenied(await storageDelete(userAvatar, outsider.idToken), 'outsider deletes avatar');
   assertAllowed(await storageDelete(userAvatar, owner.idToken), 'owner deletes avatar');
@@ -1188,34 +1135,120 @@ test('functions: deleteUserAccount handles unauthenticated, sole-member cleanup,
   assert.equal((await adminAuth.getUser(member.uid)).uid, member.uid);
 });
 
+test('functions: dynamic family invites enforce owner generation, single-use, regeneration, concurrency, and preserve PRO family sharing', async () => {
+  const owner = await createTestUser('dyn-owner');
+  const joiner1 = await createTestUser('dyn-joiner1');
+  const joiner2 = await createTestUser('dyn-joiner2');
+
+  for (const u of [owner, joiner1, joiner2]) {
+    assertAllowed(
+      await fsCreateDoc('users', u.uid, { uid: u.uid, familyId: null, role: 'member' }, u.idToken),
+      `create dyn user ${u.uid}`
+    );
+  }
+
+  const familyId = 'fam-dyn-inv-1';
+  assertAllowed(
+    await createFamilyViaBatch({ familyId, familyName: 'Dyn Family', owner }),
+    'create dyn family'
+  );
+
+  // Seed verified PRO subscription for owner
+  await adminDb.collection('subscriptionStates').doc(`production_${owner.uid}`).set({
+    uid: owner.uid,
+    environment: 'PRODUCTION',
+    isActive: true,
+    expiresAtMs: Date.parse('2099-01-01T00:00:00Z'),
+  });
+  await adminDb.collection('familyEntitlements').doc(familyId).set({
+    familyId,
+    isAdFree: true,
+    verifiedAdFree: true,
+    activeSubscriberUids: [owner.uid],
+  });
+
+  // Non-owner cannot generate code
+  const nonOwnerGen = await callCallable('generateFamilyInviteCode', { familyId }, joiner1.idToken);
+  assert.equal(nonOwnerGen.ok, false);
+
+  // Owner generates code1, then regenerates code2 -> code1 is revoked
+  const gen1 = await callCallable('generateFamilyInviteCode', { familyId }, owner.idToken);
+  assert.equal(gen1.status, 200);
+  const code1 = gen1.body.result.code;
+  assert.equal(code1.length, 10);
+
+  const gen2 = await callCallable('generateFamilyInviteCode', { familyId }, owner.idToken);
+  assert.equal(gen2.status, 200);
+  const code2 = gen2.body.result.code;
+  assert.notEqual(code2, code1);
+
+  const revokedRedeem = await callCallable('redeemFamilyInviteCode', { code: code1 }, joiner1.idToken);
+  assert.equal(revokedRedeem.ok, false);
+
+  // Concurrent redemption of code2 -> strictly 1 succeeds, 1 fails
+  const [r1, r2] = await Promise.all([
+    callCallable('redeemFamilyInviteCode', { code: code2 }, joiner1.idToken),
+    callCallable('redeemFamilyInviteCode', { code: code2 }, joiner2.idToken),
+  ]);
+  const winners = [r1, r2].filter((r) => r.status === 200);
+  const losers = [r1, r2].filter((r) => r.status !== 200);
+  assert.equal(winners.length, 1);
+  assert.equal(losers.length, 1);
+
+  // Reusing spent code fails
+  const winnerUid = winners[0] === r1 ? joiner1.uid : joiner2.uid;
+  const loserToken = winners[0] === r1 ? joiner2.idToken : joiner1.idToken;
+  const reuseRes = await callCallable('redeemFamilyInviteCode', { code: code2 }, loserToken);
+  assert.equal(reuseRes.ok, false);
+
+  // Joined free member immediately sees verified PRO familyEntitlements
+  const entAfterJoin = (await adminDb.collection('familyEntitlements').doc(familyId).get()).data();
+  assert.equal(entAfterJoin.isAdFree, true);
+  assert.equal(entAfterJoin.verifiedAdFree, true);
+
+  // Owner generating a 3rd code and expiring it never removes existing members
+  const gen3 = await callCallable('generateFamilyInviteCode', { familyId }, owner.idToken);
+  assert.equal(gen3.status, 200);
+  await adminDb.collection('familyInvites').doc(gen3.body.result.code).update({
+    expiresAtMs: Date.now() - 1000,
+  });
+  const expiredRes = await callCallable(
+    'redeemFamilyInviteCode',
+    { code: gen3.body.result.code },
+    winners[0] === r1 ? joiner2.idToken : joiner1.idToken
+  );
+  assert.equal(expiredRes.ok, false);
+
+  const famAfter = (await adminDb.collection('families').doc(familyId).get()).data();
+  assert.deepEqual(famAfter.memberUids.sort(), [owner.uid, winnerUid].sort());
+});
+
 // ── 4. Compatibility Rules (`firestore.rules.compat`) ────────────────────────
 
-test('compat rules: allows legacy 6-char invite & client isAdFree/isPremium while keeping server-only locks', async () => {
+test('compat rules: preserves legacy optional inviteCode create field while blocking client PRO & direct self-join', async () => {
   await setFirestoreRules(COMPAT_RULES_PATH);
   try {
     const owner = await createTestUser('compat-owner');
     const member = await createTestUser('compat-member');
     const outsider = await createTestUser('compat-outsider');
 
-    // Legacy user create with isAdFree/isPremium allowed; server-only fields still blocked
-    assertDenied(
-      await fsCreateDoc('users', owner.uid, { uid: owner.uid, legacyAdFree: true }, owner.idToken),
-      'compat blocks legacyAdFree on user create'
-    );
-    assertDenied(
-      await fsCreateDoc('users', owner.uid, { uid: owner.uid, subscriptionActive: true }, owner.idToken),
-      'compat blocks subscriptionActive on user create'
-    );
+    // Client-controlled billing flags blocked everywhere (including isAdFree/isPremium)
+    for (const field of ['isAdFree', 'isPremium', 'legacyAdFree', 'subscriptionActive']) {
+      assertDenied(
+        await fsCreateDoc('users', owner.uid, { uid: owner.uid, [field]: true }, owner.idToken),
+        `compat blocks ${field} on user create`
+      );
+    }
     assertAllowed(
-      await fsCreateDoc('users', owner.uid, { uid: owner.uid, isAdFree: true, isPremium: true, familyId: null, role: 'member' }, owner.idToken),
-      'compat allows legacy isAdFree/isPremium on user create'
+      await fsCreateDoc('users', owner.uid, { uid: owner.uid, familyId: null, role: 'member' }, owner.idToken),
+      'compat clean user create'
     );
     assertAllowed(
       await fsCreateDoc('users', member.uid, { uid: member.uid, familyId: null, role: 'member' }, member.idToken),
       'compat member user create'
     );
 
-    // Legacy 6-char inviteCode on family creation allowed
+    // Legacy 6-char inviteCode string on family creation allowed; billing fields blocked
     const familyId = 'fam-compat-1';
     assertAllowed(
       await fsCreateDoc(
@@ -1235,23 +1268,24 @@ test('compat rules: allows legacy 6-char invite & client isAdFree/isPremium whil
       'compat allows 6-char inviteCode on family create'
     );
 
-    // Legacy member/owner update to isAdFree/isPremium on family allowed; server-only still blocked
-    assertAllowed(
+    // Direct PRO updates & direct self-join are blocked even in compat rules
+    assertDenied(
       await fsPatchDoc(`families/${familyId}`, { isAdFree: true, isPremium: true, updatedAt: new Date() }, owner.idToken),
-      'compat allows legacy isAdFree/isPremium on family update'
+      'compat blocks client isAdFree/isPremium on family update'
     );
     assertDenied(
-      await fsPatchDoc(`families/${familyId}`, { legacyAdFree: true }, owner.idToken, ['legacyAdFree']),
-      'compat blocks legacyAdFree on family update'
-    );
-    assertDenied(
-      await fsPatchDoc(`families/${familyId}`, { activeSubscriberUids: [owner.uid] }, owner.idToken, ['activeSubscriberUids']),
-      'compat blocks activeSubscriberUids on family update'
+      await fsPatchDoc(
+        `families/${familyId}`,
+        { memberUids: [owner.uid, member.uid], memberIds: [owner.uid, member.uid], updatedAt: new Date() },
+        member.idToken
+      ),
+      'compat blocks direct client self-join'
     );
 
-    // Isolation, invite list block, and server-only collections still enforced
+    // Isolation, invite/rateLimit lock, and server-only collections still enforced
     assertDenied(await fsGetDoc(`families/${familyId}`, outsider.idToken), 'compat blocks outsider read family');
     assertDenied(await fsListCollection('familyInvites', member.idToken), 'compat blocks list familyInvites');
+    assertDenied(await fsGetDoc('familyInvites/AB12CD', member.idToken), 'compat blocks get familyInvites');
     assertDenied(await fsListCollection('familyEntitlements', owner.idToken), 'compat blocks list familyEntitlements');
     assertDenied(
       await fsCreateDoc('subscriptionStates', 'production_x', { isActive: true }, owner.idToken),

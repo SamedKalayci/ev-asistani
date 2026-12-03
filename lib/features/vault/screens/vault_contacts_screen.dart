@@ -122,8 +122,8 @@ class VaultContactsScreen extends ConsumerWidget {
                           if (ctx.mounted) {
                             Navigator.pop(ctx);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('Numara güncellendi! ✅')),
+                              SnackBar(
+                                  content: Text(AppLocalizations.of(context)!.contactUpdatedToast)),
                             );
                           }
                         } else {
@@ -140,8 +140,8 @@ class VaultContactsScreen extends ConsumerWidget {
                           if (ctx.mounted) {
                             Navigator.pop(ctx);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('Yeni numara eklendi! ✅')),
+                              SnackBar(
+                                  content: Text(AppLocalizations.of(context)!.contactAddedToast)),
                             );
                           }
                         }
@@ -159,6 +159,7 @@ class VaultContactsScreen extends ConsumerWidget {
 
   /// Telefon Arama İşlevi (Native Phone Call with Fallback)
   Future<void> _makeCall(BuildContext context, String phone) async {
+    final l10n = AppLocalizations.of(context)!;
     final cleanPhone = phone.replaceAll(RegExp(r'\s+'), '');
     final Uri launchUri = Uri(
       scheme: 'tel',
@@ -173,8 +174,7 @@ class VaultContactsScreen extends ConsumerWidget {
           Clipboard.setData(ClipboardData(text: phone));
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                  'Arama başlatılamadı, telefon kopyalandı! 📋 ($phone)'),
+              content: Text(l10n.callFailedCopiedToast(phone)),
             ),
           );
         }
@@ -184,8 +184,7 @@ class VaultContactsScreen extends ConsumerWidget {
         Clipboard.setData(ClipboardData(text: phone));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content:
-                Text('Telefon kopyalandı: $phone'),
+            content: Text(l10n.phoneCopiedToast(phone)),
           ),
         );
       }
@@ -322,7 +321,7 @@ class VaultContactsScreen extends ConsumerWidget {
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: phone));
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Numara kopyalandı! 📋 ($phone)')),
+                  SnackBar(content: Text(l10n.contactCopiedToast(phone))),
                 );
               },
             ),

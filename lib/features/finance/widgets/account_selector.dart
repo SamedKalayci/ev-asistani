@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/app_localizations.dart';
 import '../models/account_model.dart';
 import '../providers/finance_provider.dart';
 
@@ -20,6 +21,7 @@ class AccountSelector extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     final accountsAsync = ref.watch(accountsProvider);
     final accounts = accountsAsync.valueOrNull ?? [];
     final colorScheme = Theme.of(context).colorScheme;
@@ -28,7 +30,7 @@ class AccountSelector extends ConsumerWidget {
       value: selectedAccount,
       isExpanded: true,
       decoration: InputDecoration(
-        labelText: 'Hesap / Ödeme Yöntemi',
+        labelText: l10n.accountPaymentMethodLabel,
         labelStyle: AppTypography.bodySmall.copyWith(color: colorScheme.onSurfaceVariant),
         border: const OutlineInputBorder(borderRadius: AppRadius.borderMd),
         contentPadding: const EdgeInsets.symmetric(
@@ -51,7 +53,7 @@ class AccountSelector extends ConsumerWidget {
                   size: 16, color: colorScheme.onSurfaceVariant),
               const SizedBox(width: AppSpacing.sm),
               Text(
-                'Belirtilmemiş',
+                l10n.unspecifiedOption,
                 style: AppTypography.bodyMedium.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -76,7 +78,7 @@ class AccountSelector extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  account.type.label,
+                  account.type.getLocalizedLabel(l10n),
                   style: AppTypography.labelSmall.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),

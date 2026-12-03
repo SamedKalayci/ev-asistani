@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/services/shopping_list_service.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../models/recipe_model.dart';
@@ -44,10 +45,11 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 
   Future<void> _addIngredientsToShoppingList(
       List<RecipeIngredientModel> ingredients) async {
+    final l10n = AppLocalizations.of(context)!;
     if (_selectedIngredientIndexes.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Lütfen alışveriş listesine eklenecek en az bir malzeme seçin.'),
+        SnackBar(
+          content: Text(l10n.selectAtLeastOneIngredient),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -73,7 +75,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '${selectedItems.length} malzeme Alışveriş Listesine eklendi! 🛒',
+              l10n.ingredientsAddedToShoppingToast(selectedItems.length),
             ),
             backgroundColor: AppColors.primary,
             behavior: SnackBarBehavior.floating,
@@ -84,7 +86,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Hata oluştu: $e'),
+            content: Text(l10n.errorWithDetails(e)),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
@@ -98,20 +100,21 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   // ── Tarif Silme ───────────────────────────────────────────────────────────
 
   Future<void> _confirmDelete(RecipeModel recipe) async {
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Tarifi Sil'),
-        content: Text('"${recipe.title}" tarifini silmek istediğinize emin misiniz?'),
+        title: Text(l10n.deleteRecipeTitle),
+        content: Text(l10n.deleteRecipeConfirm(recipe.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('İptal'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Sil'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -140,6 +143,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final recipeAsync = ref.watch(recipeDetailProvider(widget.recipeId));
 
     return Scaffold(
@@ -150,13 +154,13 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         ),
         error: (err, _) => Scaffold(
           appBar: AppBar(),
-          body: Center(child: Text('Tarif bilgisi alınamadı: $err')),
+          body: Center(child: Text(l10n.recipeFetchError(err))),
         ),
         data: (recipe) {
           if (recipe == null) {
             return Scaffold(
               appBar: AppBar(),
-              body: const Center(child: Text('Tarif bulunamadı.')),
+              body: Center(child: Text(l10n.recipeNotFound)),
             );
           }
 
@@ -175,12 +179,12 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                 actions: [
                   IconButton(
                     icon: const Icon(Icons.edit_rounded),
-                    tooltip: 'Düzenle',
+                    tooltip: l10n.editTooltip,
                     onPressed: () => _openEditForm(recipe),
                   ),
                   IconButton(
                     icon: const Icon(Icons.delete_outline_rounded),
-                    tooltip: 'Sil',
+                    tooltip: l10n.delete,
                     onPressed: () => _confirmDelete(recipe),
                   ),
                 ],
@@ -217,7 +221,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                               borderRadius: AppRadius.borderSm,
                             ),
                             child: Text(
-                              recipe.category,
+                              RecipeModel.localizedCategory(recipe.category, l10n),
                               style: AppTypography.labelMedium.copyWith(
                                 color: colorScheme.onSecondaryContainer,
                                 fontWeight: FontWeight.bold,
@@ -261,7 +265,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Malzemeler (${recipe.ingredients.length})',
+                            l10n.ingredientsCountHeader(recipe.ingredients.length),
                             style: AppTypography.titleLarge.copyWith(
                               color: colorScheme.onSurface,
                               fontWeight: FontWeight.bold,
@@ -286,8 +290,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                             child: Text(
                               _selectedIngredientIndexes.length ==
                                       recipe.ingredients.length
-                                  ? 'Seçimleri Kaldır'
-                                  : 'Tümünü Seç',
+                                  ? l10n.deselectAll
+                                  : l10n.selectAll,
                               style: AppTypography.labelMedium.copyWith(
                                 color: colorScheme.primary,
                               ),
@@ -369,7 +373,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                                   if (ing.isOptional) ...[
                                     const SizedBox(width: AppSpacing.xs),
                                     Text(
-                                      '(İsteğe bağlı)',
+                                      l10n.optionalParen,
                                       style: AppTypography.labelSmall.copyWith(
                                         color: colorScheme.onSurfaceVariant,
                                         fontStyle: FontStyle.italic,
@@ -387,7 +391,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 
                       // ── KRİTİK BUTON: Alışveriş Listesine Ekle ────────────
                       PrimaryButton(
-                        text: 'Malzemeleri Alışveriş Listesine Ekle',
+                        text: l10n.addIngredientsToShoppingBtn,
                         icon: Icons.add_shopping_cart_rounded,
                         isLoading: _isAddingToShoppingList,
                         onPressed: _isAddingToShoppingList
@@ -401,7 +405,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 
                       // ── Hazırlanışı / Adımlar ─────────────────────────────
                       Text(
-                        'Hazırlanışı',
+                        l10n.preparationHeader,
                         style: AppTypography.titleLarge.copyWith(
                           color: colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
@@ -412,7 +416,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 
                       if (recipe.instructions.isEmpty)
                         Text(
-                          'Hazırlanış adımları eklenmemiş.',
+                          l10n.noStepsAdded,
                           style: AppTypography.bodyMedium.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
@@ -482,14 +486,15 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   }
 
   Widget _buildInfoCards(ColorScheme colorScheme, RecipeModel recipe) {
+    final l10n = AppLocalizations.of(context)!;
     return Row(
       children: [
         Expanded(
           child: _buildInfoTile(
             colorScheme,
             icon: Icons.timer_outlined,
-            label: 'Hazırlama',
-            value: '${recipe.prepTimeMinutes} dk',
+            label: l10n.prepLabel,
+            value: '${recipe.prepTimeMinutes} ${l10n.minutesShort}',
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -497,8 +502,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           child: _buildInfoTile(
             colorScheme,
             icon: Icons.soup_kitchen_rounded,
-            label: 'Pişirme',
-            value: '${recipe.cookTimeMinutes} dk',
+            label: l10n.cookLabel,
+            value: '${recipe.cookTimeMinutes} ${l10n.minutesShort}',
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -506,8 +511,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           child: _buildInfoTile(
             colorScheme,
             icon: Icons.people_outline_rounded,
-            label: 'Porsiyon',
-            value: '${recipe.servings} Kişi',
+            label: l10n.servingsLabel,
+            value: l10n.servingsUnit(recipe.servings),
           ),
         ),
       ],

@@ -5,6 +5,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_shadows.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_header.dart';
 import '../../../shared/widgets/app_search_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -25,10 +26,10 @@ class RecipesScreen extends ConsumerStatefulWidget {
 
 class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   String _searchQuery = '';
-  String _selectedCategory = 'Tümü';
+  String _selectedCategory = 'all';
 
   static const List<String> _categories = [
-    'Tümü',
+    'all',
     'Ana Yemek',
     'Çorba',
     'Tatlı',
@@ -40,7 +41,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   List<RecipeModel> _applyFilters(List<RecipeModel> recipes) {
     return recipes.where((r) {
       final matchesCategory =
-          _selectedCategory == 'Tümü' || r.category == _selectedCategory;
+          _selectedCategory == 'all' || r.category == _selectedCategory;
 
       final query = _searchQuery.toLowerCase();
       final matchesSearch = _searchQuery.isEmpty ||
@@ -73,20 +74,21 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final hasFamily = ref.watch(hasRealFamilyProvider);
     final recipesAsync = ref.watch(recipesProvider);
 
     if (!hasFamily) {
       return Scaffold(
         backgroundColor: colorScheme.surface,
-        appBar: const AppHeader(title: 'Ev Asistanı'),
+        appBar: AppHeader(title: l10n.appName),
         body: const SafeArea(child: NoFamilyEmptyState()),
       );
     }
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      appBar: const AppHeader(title: 'Ev Asistanı'),
+      appBar: AppHeader(title: l10n.appName),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openAddForm,
         elevation: 4,
@@ -98,7 +100,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         ),
         icon: const Icon(Icons.add_rounded),
         label: Text(
-          'Tarif Ekle',
+          l10n.addRecipeBtn,
           style: AppTypography.titleSmall.copyWith(
             color: colorScheme.onPrimary,
             fontWeight: FontWeight.w600,
@@ -118,7 +120,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                       size: 56, color: colorScheme.onSurfaceVariant),
                   const SizedBox(height: AppSpacing.md),
                   Text(
-                    'Tarifler yüklenemedi.',
+                    l10n.recipesLoadError,
                     style: AppTypography.titleMedium
                         .copyWith(color: colorScheme.onSurface),
                     textAlign: TextAlign.center,
@@ -127,13 +129,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
               ),
             ),
           ),
-          data: (allRecipes) => _buildBody(colorScheme, allRecipes),
+          data: (allRecipes) => _buildBody(colorScheme, allRecipes, l10n),
         ),
       ),
     );
   }
 
-  Widget _buildBody(ColorScheme colorScheme, List<RecipeModel> allRecipes) {
+  Widget _buildBody(ColorScheme colorScheme, List<RecipeModel> allRecipes, AppLocalizations l10n) {
     final filteredList = _applyFilters(allRecipes);
 
     return SingleChildScrollView(
@@ -146,7 +148,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         children: [
           // ── Ekran Başlığı ────────────────────────────────────────────────
           Text(
-            'Yemek Tarifleri',
+            l10n.recipesTitle,
             style: AppTypography.headlineLarge.copyWith(
               color: colorScheme.onSurface,
               fontWeight: FontWeight.bold,
@@ -154,7 +156,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Ailenizin tariflerini saklayın, tek tıkla malzemeleri alışveriş listesine aktarın.',
+            l10n.recipesSubtitle,
             style: AppTypography.bodyLarge.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
@@ -164,7 +166,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
           // ── Arama Alanı ──────────────────────────────────────────────────
           AppSearchBar(
-            hintText: 'Tarif veya malzeme ara...',
+            hintText: l10n.searchRecipeHint,
             onChanged: (query) => setState(() => _searchQuery = query),
             onClear: () => setState(() => _searchQuery = ''),
           ),
@@ -172,7 +174,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           const SizedBox(height: AppSpacing.lg),
 
           // ── Kategori Çipleri ─────────────────────────────────────────────
-          _buildCategoryChips(colorScheme),
+          _buildCategoryChips(colorScheme, l10n),
 
           const SizedBox(height: AppSpacing.xl),
 
@@ -180,23 +182,23 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           if (filteredList.isEmpty)
             EmptyState(
               title: allRecipes.isEmpty
-                  ? 'Henüz Tarif Eklenmedi'
-                  : 'Tarif Bulunamadı',
+                  ? l10n.noRecipesYetTitle
+                  : l10n.noRecipesFoundTitle,
               description: allRecipes.isEmpty
-                  ? 'İlk aile tarifinizi eklemek için "Tarif Ekle" butonuna dokunun.'
-                  : 'Arama veya filtreleme kriterlerinize uygun tarif bulunmuyor.',
+                  ? l10n.addFirstRecipeDesc
+                  : l10n.noMatchingWarrantiesDesc,
               icon: allRecipes.isEmpty
                   ? Icons.menu_book_rounded
                   : Icons.search_off_rounded,
               actionLabel:
-                  allRecipes.isEmpty ? 'Tarif Ekle' : 'Filtreleri Temizle',
+                  allRecipes.isEmpty ? l10n.addRecipeBtn : l10n.clearFilters,
               onActionPressed: () {
                 if (allRecipes.isEmpty) {
                   _openAddForm();
                 } else {
                   setState(() {
                     _searchQuery = '';
-                    _selectedCategory = 'Tümü';
+                    _selectedCategory = 'all';
                   });
                 }
               },
@@ -252,12 +254,14 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     );
   }
 
-  Widget _buildCategoryChips(ColorScheme colorScheme) {
+  Widget _buildCategoryChips(ColorScheme colorScheme, AppLocalizations l10n) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: _categories.map((cat) {
           final isSelected = _selectedCategory == cat;
+          final displayLabel =
+              cat == 'all' ? l10n.statusAll : RecipeModel.localizedCategory(cat, l10n);
           return Padding(
             padding: const EdgeInsets.only(right: AppSpacing.sm),
             child: InkWell(
@@ -277,7 +281,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   boxShadow: isSelected ? AppShadows.xs : AppShadows.none,
                 ),
                 child: Text(
-                  cat,
+                  displayLabel,
                   style: AppTypography.labelMedium.copyWith(
                     color: isSelected
                         ? colorScheme.onPrimary

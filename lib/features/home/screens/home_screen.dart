@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/providers/ad_provider.dart';
 import '../../../core/providers/currency_provider.dart';
@@ -95,7 +96,7 @@ class HomeScreen extends ConsumerWidget {
 
     final familyName = (family?.name.isNotEmpty == true)
         ? family!.name
-        : 'Kalaycı Home';
+        : l10n.homeFallbackTitle;
 
     // ── İstatistik Hesaplamaları ─────────────────────────────────────────────
     final inventoryCount = expItems.length + warItems.length;
@@ -517,8 +518,8 @@ class HomeScreen extends ConsumerWidget {
 
     return ProBlurOverlay(
       isLocked: !isPremium,
-      title: 'Serbest Nakit Akışını Görmek İçin PRO\'ya Geç',
-      subtitle: 'Aylık net nakit akışınızı ve kullanılabilir bütçenizi anlık grafiklerle takip edin.',
+      title: AppLocalizations.of(context)!.proCashFlowBannerTitle,
+      subtitle: AppLocalizations.of(context)!.proCashFlowBannerSubtitle,
       child: innerContent,
     );
   }
@@ -642,7 +643,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${item.location.isNotEmpty ? item.location : 'Buzdolabı'} • 1 Adet',
+                    '${item.location.isNotEmpty ? item.location : AppLocalizations.of(context)!.fridgeDefaultLocation} • ${AppLocalizations.of(context)!.oneUnitLabel}',
                     style: AppTypography.bodySmall.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -660,7 +661,7 @@ class HomeScreen extends ConsumerWidget {
                 borderRadius: AppRadius.borderFull,
               ),
               child: Text(
-                item.remainingDaysText,
+                item.localizedStatusText(AppLocalizations.of(context)!),
                 style: AppTypography.labelMedium.copyWith(
                   color: const Color(0xFFE53935),
                   fontWeight: FontWeight.bold,
@@ -788,7 +789,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${item.brand.isNotEmpty ? item.brand : 'Genel'} • ${item.store.isNotEmpty ? item.store : 'Mağaza'}',
+                    '${item.brand.isNotEmpty ? item.brand : AppLocalizations.of(context)!.generalDefaultBrand} • ${item.store.isNotEmpty ? item.store : AppLocalizations.of(context)!.storeDefaultName}',
                     style: AppTypography.bodySmall.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -806,7 +807,7 @@ class HomeScreen extends ConsumerWidget {
                 borderRadius: AppRadius.borderFull,
               ),
               child: Text(
-                item.remainingText,
+                item.localizedRemainingText(AppLocalizations.of(context)!),
                 style: AppTypography.labelMedium.copyWith(
                   color: const Color(0xFF1E88E5),
                   fontWeight: FontWeight.bold,
@@ -897,6 +898,7 @@ class HomeScreen extends ConsumerWidget {
     DateTime today,
     String currencySymbol,
   ) {
+    final l10n = AppLocalizations.of(context)!;
     final scheduleDate = DateTime(schedule.date.year, schedule.date.month, schedule.date.day);
     final differenceInDays = scheduleDate.difference(today).inDays;
     final String remainingText;
@@ -904,24 +906,24 @@ class HomeScreen extends ConsumerWidget {
     final Color tagTextColor;
 
     if (differenceInDays < 0) {
-      remainingText = '${differenceInDays.abs()} Günü Geçti';
+      remainingText = l10n.daysOverdueShort(differenceInDays.abs());
       tagBgColor = const Color(0xFFFDE8E8);
       tagTextColor = const Color(0xFFE53935);
     } else if (differenceInDays == 0) {
-      remainingText = 'Bugün!';
+      remainingText = l10n.todayExclamation;
       tagBgColor = const Color(0xFFFDE8E8);
       tagTextColor = const Color(0xFFE53935);
     } else {
-      remainingText = '$differenceInDays Gün Kaldı';
+      remainingText = l10n.daysRemainingCount(differenceInDays);
       tagBgColor = const Color(0xFFFEF3C7);
       tagTextColor = const Color(0xFFD97706);
     }
 
-    final monthName = _getTurkishMonthName(schedule.date.month);
+    final formattedDate = DateFormat.MMMMd(Localizations.localeOf(context).toString()).format(schedule.date);
     final accountText = (schedule.accountName != null && schedule.accountName!.isNotEmpty)
         ? ' • ${schedule.accountName}'
         : '';
-    final subtitleText = '${schedule.date.day} $monthName$accountText';
+    final subtitleText = '$formattedDate$accountText';
 
     return InkWell(
       onTap: () => context.go(AppRoutes.finance),
@@ -1009,24 +1011,6 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  static String _getTurkishMonthName(int month) {
-    const months = [
-      'Ocak',
-      'Şubat',
-      'Mart',
-      'Nisan',
-      'Mayıs',
-      'Haziran',
-      'Temmuz',
-      'Ağustos',
-      'Eylül',
-      'Ekim',
-      'Kasım',
-      'Aralık'
-    ];
-    return months[month - 1];
-  }
-
   // ── 7. Hızlı Ekle Bottom Sheet ──────────────────────────────────────────────
 
   Widget _buildUpcomingMaintenanceSection(
@@ -1046,7 +1030,7 @@ class HomeScreen extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                'Periyodik Bakım\nTakibi',
+                l10n.periodicMaintenanceTwoLines,
                 style: AppTypography.titleLarge.copyWith(
                   color: colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
@@ -1145,7 +1129,7 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ),
                       child: Text(
-                        item.remainingDaysText,
+                        item.localizedRemainingDaysText(l10n),
                         style: AppTypography.labelSmall.copyWith(
                           color: colorScheme.primary,
                           fontWeight: FontWeight.bold,
@@ -1314,7 +1298,7 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.md),
               AppTextField(
                 controller: controller,
-                label: 'Ürün Adı',
+                label: l10n.productNameLabel,
                 hintText: l10n.newProductHint,
                 autofocus: true,
               ),
@@ -1329,7 +1313,7 @@ class HomeScreen extends ConsumerWidget {
                   await ref.read(shoppingNotifierProvider.notifier).addItem(name: text);
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('"$text" ${l10n.itemAddedToast(text)}')),
+                      SnackBar(content: Text(l10n.itemAddedToast(text))),
                     );
                   }
                 },

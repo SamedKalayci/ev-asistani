@@ -183,7 +183,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     // ── Ad Soyad Girdi Alanı ───────────────────────────────
                     AppTextField(
                       label: l10n.fullNameLabel,
-                      hintText: 'Ahmet Yılmaz',
+                      hintText: l10n.registerNameHint,
                       controller: _nameController,
                       textInputAction: TextInputAction.next,
                       validator: (v) {
@@ -221,7 +221,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     // ── Şifre Girdi Alanı ──────────────────────────────────
                     AppTextField(
                       label: l10n.passwordLabel,
-                      hintText: 'En az 6 karakter',
+                      hintText: l10n.registerPasswordHint,
                       controller: _passwordController,
                       obscureText: _isPasswordObscure,
                       textInputAction: TextInputAction.next,

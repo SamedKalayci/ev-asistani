@@ -13,5 +13,7 @@ class AdConfig {
   static const int expirationInterstitialInterval = 5;
   static const int warrantyInterstitialInterval = 5;
   static const bool enableFamilyCreationInterstitial = false;
-  static const bool enableLegacyFamilyAdFreeFallback = true;
+  /// Legacy unverified `families.isAdFree` client fallback is permanently disabled
+  /// so client-writable legacy flags cannot unlock PRO without server verification.
+  static const bool enableLegacyFamilyAdFreeFallback = false;
 }

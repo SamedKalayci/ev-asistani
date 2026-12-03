@@ -55,19 +55,19 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
 
   // ── İkon Seçenekleri ─────────────────────────────────────────────────────
 
-  static const List<_IconOption> _iconOptions = [
-    _IconOption(Icons.kitchen_rounded, 'Buzdolabı/Mutfak'),
-    _IconOption(Icons.tv_rounded, 'TV'),
-    _IconOption(Icons.laptop_mac_rounded, 'Laptop'),
-    _IconOption(Icons.phone_android_rounded, 'Telefon'),
-    _IconOption(Icons.local_laundry_service_rounded, 'Beyaz Eşya'),
-    _IconOption(Icons.cleaning_services_rounded, 'Süpürge'),
-    _IconOption(Icons.ac_unit_rounded, 'Klima'),
-    _IconOption(Icons.blender_rounded, 'Küçük Ev Aleti'),
-    _IconOption(Icons.camera_alt_rounded, 'Kamera'),
-    _IconOption(Icons.headphones_rounded, 'Ses Sistemi'),
-    _IconOption(Icons.watch_rounded, 'Saat/Wearable'),
-    _IconOption(Icons.devices_rounded, 'Diğer'),
+  static List<_IconOption> _getIconOptions(AppLocalizations l10n) => [
+    _IconOption(Icons.kitchen_rounded, l10n.iconKitchen),
+    const _IconOption(Icons.tv_rounded, 'TV'),
+    const _IconOption(Icons.laptop_mac_rounded, 'Laptop'),
+    _IconOption(Icons.phone_android_rounded, l10n.iconPhone),
+    _IconOption(Icons.local_laundry_service_rounded, l10n.iconAppliances),
+    _IconOption(Icons.cleaning_services_rounded, l10n.iconVacuum),
+    _IconOption(Icons.ac_unit_rounded, l10n.iconAc),
+    _IconOption(Icons.blender_rounded, l10n.iconSmallAppliance),
+    _IconOption(Icons.camera_alt_rounded, l10n.iconCamera),
+    _IconOption(Icons.headphones_rounded, l10n.iconAudio),
+    _IconOption(Icons.watch_rounded, l10n.iconWatch),
+    _IconOption(Icons.devices_rounded, l10n.iconOther),
   ];
 
   @override
@@ -92,12 +92,8 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
         if (pathSegments.isNotEmpty) {
           final rawName = Uri.decodeComponent(pathSegments.last);
           _pickedFileName = rawName.contains('/') ? rawName.split('/').last : rawName;
-        } else {
-          _pickedFileName = 'Fatura / Belge';
         }
-      } catch (_) {
-        _pickedFileName = 'Fatura / Belge';
-      }
+      } catch (_) {}
     }
   }
 
@@ -112,9 +108,10 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
   }
 
   Future<void> _openInvoiceDocument() async {
+    final l10n = AppLocalizations.of(context)!;
     final url = _pickedFilePath ?? widget.editItem?.invoiceUrl;
     if (url == null || url.isEmpty) {
-      _showError('Görüntülenecek dosya veya bağlantı bulunamadı.');
+      _showError(l10n.noFileOrLinkError);
       return;
     }
 
@@ -124,7 +121,7 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
         final tempFile = await storageService.downloadToTempFile(url);
         if (tempFile == null) {
           if (mounted) {
-            _showError('Belgeye erişilemedi veya yetkiniz yok.');
+            _showError(l10n.documentAccessError);
           }
           return;
         }
@@ -138,7 +135,7 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
           await launchUrl(uri, mode: LaunchMode.externalApplication);
         } else {
           if (mounted) {
-            _showError('Fatura / Belge bağlantısı açılamadı.');
+            _showError(l10n.invoiceLinkOpenError);
           }
         }
       } else {
@@ -148,16 +145,17 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
           await launchUrl(uri);
         } else {
           if (mounted) {
-            _showError('Cihazdaki dosya bulunamadı veya silinmiş.');
+            _showError(l10n.localFileMissingError);
           }
         }
       }
     } catch (e) {
-      if (mounted) _showError('Dosya açılırken hata oluştu: $e');
+      if (mounted) _showError(l10n.fileOpenError(e.toString()));
     }
   }
 
   Future<void> _showPermissionDeniedDialog(String title, String content) async {
+    final l10n = AppLocalizations.of(context)!;
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -166,14 +164,14 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('İptal'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () {
               Navigator.of(ctx).pop();
               openAppSettings();
             },
-            child: const Text('Ayarlara Git'),
+            child: Text(l10n.goToSettings),
           ),
         ],
       ),
@@ -181,6 +179,7 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    final l10n = AppLocalizations.of(context)!;
     try {
       if (!kIsWeb) {
         final status = await PermissionUtils.requestImagePermission(source);
@@ -188,10 +187,10 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
         if (status.isPermanentlyDenied) {
           if (mounted) {
             await _showPermissionDeniedDialog(
-              'İzin Gerekli',
+              l10n.permissionRequiredTitle,
               source == ImageSource.camera
-                  ? 'Fotoğraf çekebilmek için kamera izni kalıcı olarak reddedilmiş. Lütfen ayarlardan izin verin.'
-                  : 'Galeriye erişim izni kalıcı olarak reddedilmiş. Lütfen ayarlardan izin verin.',
+                  ? l10n.cameraPermissionDeniedDesc
+                  : l10n.galleryPermissionDeniedDesc,
             );
           }
           return;
@@ -222,11 +221,12 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
         });
       }
     } catch (e) {
-      if (mounted) _showError('Görsel seçilirken hata oluştu: $e');
+      if (mounted) _showError(l10n.imagePickError(e.toString()));
     }
   }
 
   Future<void> _pickFile() async {
+    final l10n = AppLocalizations.of(context)!;
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -244,11 +244,12 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
         });
       }
     } catch (e) {
-      if (mounted) _showError('Dosya seçilirken hata oluştu: $e');
+      if (mounted) _showError(l10n.filePickError(e.toString()));
     }
   }
 
   void _showFilePickerOptions() {
+    final l10n = AppLocalizations.of(context)!;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -273,7 +274,7 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(
-                'Fatura / Belge Görseli Seç',
+                l10n.selectInvoiceOrDocTitle,
                 style: AppTypography.titleLarge.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -287,7 +288,7 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
                   ),
                   child: const Icon(Icons.camera_alt_rounded, color: AppColors.primary),
                 ),
-                title: const Text('📸 Kamera ile Çek'),
+                title: Text(l10n.takePhotoOption),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImage(ImageSource.camera);
@@ -303,7 +304,7 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
                   ),
                   child: const Icon(Icons.photo_library_rounded, color: Color(0xFF2563EB)),
                 ),
-                title: const Text('🖼️ Galeriden Seç'),
+                title: Text(l10n.chooseFromGalleryOption),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImage(ImageSource.gallery);
@@ -319,7 +320,7 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
                   ),
                   child: const Icon(Icons.picture_as_pdf_rounded, color: Color(0xFFDC2626)),
                 ),
-                title: const Text('📄 PDF / Belge Seç'),
+                title: Text(l10n.selectPdfDocOption),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickFile();
@@ -623,13 +624,13 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Fatura / Belge',
+                                      l10n.invoiceDocumentLabel,
                                       style: AppTypography.labelSmall.copyWith(
                                         color: colorScheme.onSurfaceVariant,
                                       ),
                                     ),
                                     Text(
-                                      _pickedFileName ?? 'Fatura Belgesi',
+                                      _pickedFileName ?? l10n.invoiceDocumentDefault,
                                       style: AppTypography.bodyMedium.copyWith(
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -640,7 +641,7 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
                                 ),
                               ),
                               IconButton(
-                                tooltip: 'Kaldır',
+                                tooltip: l10n.removeTooltip,
                                 icon: const Icon(Icons.close_rounded, size: 20),
                                 onPressed: () => setState(() {
                                   _pickedFilePath = null;
@@ -658,7 +659,7 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
                                 child: FilledButton.icon(
                                   onPressed: _openInvoiceDocument,
                                   icon: const Icon(Icons.visibility_rounded, size: 18),
-                                  label: const Text('Görüntüle'),
+                                  label: Text(l10n.viewLabel),
                                   style: FilledButton.styleFrom(
                                     backgroundColor: AppColors.primary,
                                     foregroundColor: Colors.white,
@@ -672,7 +673,7 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
                                 child: OutlinedButton.icon(
                                   onPressed: _showFilePickerOptions,
                                   icon: const Icon(Icons.sync_rounded, size: 18),
-                                  label: const Text('Değiştir'),
+                                  label: Text(l10n.changeLabel),
                                   style: OutlinedButton.styleFrom(
                                     minimumSize: const Size(0, 38),
                                     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -758,7 +759,7 @@ class _WarrantyFormScreenState extends ConsumerState<WarrantyFormScreen> {
           child: Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
-            children: _iconOptions.map((option) {
+            children: _getIconOptions(l10n).map((option) {
               final isSelected =
                   _selectedIconCodePoint == option.icon.codePoint;
               return Tooltip(
