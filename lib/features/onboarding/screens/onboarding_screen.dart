@@ -58,7 +58,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         accentColor: const Color(0xFF059669),
         title: l10n.onboardingTitle1,
         description: l10n.onboardingDesc1,
-        chips: const ['👨‍👩‍👧‍👦 Aile Yönetimi', '⚡ Canlı Senkronizasyon'],
+        chips: [
+          '👨‍👩‍👧‍👦 ${l10n.onboardingChip1A}',
+          '⚡ ${l10n.onboardingChip1B}',
+        ],
       ),
       _SlideData(
         icon: Icons.verified_user_rounded,
@@ -66,7 +69,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         accentColor: const Color(0xFF2563EB),
         title: l10n.onboardingTitle2,
         description: l10n.onboardingDesc2,
-        chips: const ['📄 Dijital Kasa', '⏰ Garanti Bildirimleri'],
+        chips: [
+          '📄 ${l10n.onboardingChip2A}',
+          '⏰ ${l10n.onboardingChip2B}',
+        ],
       ),
       _SlideData(
         icon: Icons.account_balance_wallet_rounded,
@@ -74,7 +80,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         accentColor: const Color(0xFFD97706),
         title: l10n.onboardingTitle3,
         description: l10n.onboardingDesc3,
-        chips: const ['📊 Gelir / Gider', '🍎 SKT & Sıfır İsraf'],
+        chips: [
+          '📊 ${l10n.onboardingChip3A}',
+          '🍎 ${l10n.onboardingChip3B}',
+        ],
       ),
       _SlideData(
         icon: Icons.shopping_bag_rounded,
@@ -82,7 +91,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         accentColor: const Color(0xFF7C3AED),
         title: l10n.onboardingTitle4,
         description: l10n.onboardingDesc4,
-        chips: const ['🛒 Ortak Liste', '⚡ Anlık Senkronize'],
+        chips: [
+          '🛒 ${l10n.onboardingChip4A}',
+          '⚡ ${l10n.onboardingChip4B}',
+        ],
       ),
     ];
 
@@ -100,29 +112,35 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.12),
-                          borderRadius: AppRadius.borderMd,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.12),
+                            borderRadius: AppRadius.borderMd,
+                          ),
+                          child: const Icon(
+                            Icons.home_work_rounded,
+                            color: AppColors.primary,
+                            size: 20,
+                          ),
                         ),
-                        child: const Icon(
-                          Icons.home_work_rounded,
-                          color: AppColors.primary,
-                          size: 20,
+                        const SizedBox(width: AppSpacing.sm),
+                        Flexible(
+                          child: Text(
+                            l10n.appName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.titleMedium.copyWith(
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        l10n.appName,
-                        style: AppTypography.titleMedium.copyWith(
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   TextButton(
                     onPressed: _finishOnboarding,

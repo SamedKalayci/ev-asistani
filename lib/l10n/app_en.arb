@@ -493,5 +493,14 @@
   "onboardingTitle3": "Smart Budget & Zero Waste",
   "onboardingDesc3": "Track income and expenses in real-time, monitor food expiration dates, and prevent household waste.",
   "onboardingTitle4": "Shared Shopping & Needs List",
-  "onboardingDesc4": "Organize all household needs in a shared list with your family; never forget items and stay synced in real-time."
+  "onboardingDesc4": "Organize all household needs in a shared list with your family; never forget items and stay synced in real-time.",
+  "manage": "Manage",
+  "onboardingChip1A": "Family Management",
+  "onboardingChip1B": "Live Sync",
+  "onboardingChip2A": "Digital Vault",
+  "onboardingChip2B": "Warranty Alerts",
+  "onboardingChip3A": "Income / Expense",
+  "onboardingChip3B": "Expiry & Zero Waste",
+  "onboardingChip4A": "Shared List",
+  "onboardingChip4B": "Instant Sync"
 }

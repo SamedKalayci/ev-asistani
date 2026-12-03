@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ev_asistani/l10n/app_localizations.dart';
+import 'core/providers/ad_provider.dart';
 import 'core/providers/locale_provider.dart';
 import 'core/providers/purchase_provider.dart';
 import 'core/providers/theme_provider.dart';
@@ -52,6 +53,7 @@ class _EvAsistaniAppState extends ConsumerState<EvAsistaniApp> {
     // bootstrapAuthProvider zaten auth akışını başlatıyor).
     ref.watch(bootstrapAuthProvider);
     ref.watch(revenueCatIdentityReadyProvider);
+    ref.watch(isAdFreeProvider);
 
     ref.listen<String>(activeFamilyIdProvider, (prev, next) {
       if (prev != null && prev != next) {

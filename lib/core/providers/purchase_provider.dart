@@ -44,10 +44,10 @@ class _RevenueCatIdentityNotifier extends StateNotifier<bool> {
   }
 
   Future<void> _sync(String? uid, int seq) async {
-    final synced = await _ref.read(purchaseServiceProvider).syncIdentity(uid);
+    final service = _ref.read(purchaseServiceProvider);
+    final synced = await service.syncIdentity(uid);
     if (!mounted || seq != _syncSeq) return;
     state = synced;
-    _ref.invalidate(customerInfoProvider);
   }
 }
 
@@ -56,7 +56,15 @@ final customerInfoProvider = FutureProvider<CustomerInfo?>((ref) async {
   final isIdentityReady = ref.watch(revenueCatIdentityReadyProvider);
   if (!isIdentityReady) return null;
   final service = ref.watch(purchaseServiceProvider);
-  return await service.getCustomerInfo();
+  final sub = service.customerInfoStream.listen((_) {
+    ref.invalidateSelf();
+  });
+  ref.onDispose(sub.cancel);
+  final info = await service.getCustomerInfo();
+  if (service.hasActiveEntitlement(info)) {
+    unawaited(service.syncServerEntitlement());
+  }
+  return info;
 });
 
 /// Kullanıcının PRO / Reklamsız durumunu dinleyen temel Riverpod provider (`isProUserProvider`).

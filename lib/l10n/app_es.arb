@@ -493,5 +493,14 @@
   "onboardingTitle3": "Controla tu Presupuesto y Reduce Desperdicios",
   "onboardingDesc3": "Controla ingresos y gastos en tiempo real y supervisa las fechas de caducidad para evitar el desperdicio.",
   "onboardingTitle4": "Lista de Compras Compartida",
-  "onboardingDesc4": "Organiza todas las necesidades del hogar en una lista compartida con tu familia; sincronizada en tiempo real."
+  "onboardingDesc4": "Organiza todas las necesidades del hogar en una lista compartida con tu familia; sincronizada en tiempo real.",
+  "manage": "Gestionar",
+  "onboardingChip1A": "Gestión Familiar",
+  "onboardingChip1B": "Sincronización en Vivo",
+  "onboardingChip2A": "Bóveda Digital",
+  "onboardingChip2B": "Alertas de Garantía",
+  "onboardingChip3A": "Ingresos / Gastos",
+  "onboardingChip3B": "Caducidad y Cero Desperdicio",
+  "onboardingChip4A": "Lista Compartida",
+  "onboardingChip4B": "Sincronización Instantánea"
 }

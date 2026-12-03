@@ -1383,4 +1383,31 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get onboardingDesc4 =>
       'Organize todas as necessidades da casa em uma lista compartilhada com sua família em tempo real.';
+
+  @override
+  String get manage => 'Gerenciar';
+
+  @override
+  String get onboardingChip1A => 'Gestão Familiar';
+
+  @override
+  String get onboardingChip1B => 'Sincronização ao Vivo';
+
+  @override
+  String get onboardingChip2A => 'Cofre Digital';
+
+  @override
+  String get onboardingChip2B => 'Alertas de Garantia';
+
+  @override
+  String get onboardingChip3A => 'Receitas / Despesas';
+
+  @override
+  String get onboardingChip3B => 'Validade & Zero Desperdício';
+
+  @override
+  String get onboardingChip4A => 'Lista Compartilhada';
+
+  @override
+  String get onboardingChip4B => 'Sincronização Instantânea';
 }

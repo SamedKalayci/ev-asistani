@@ -2,7 +2,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createRevenueCatWebhookHandler } = require('../src/revenuecat_webhook');
+const {
+  evaluateSubscriberState,
+  createRevenueCatWebhookHandler,
+} = require('../src/revenuecat_webhook');
 
 function createInMemoryFirestore() {
   const store = new Map();
@@ -239,4 +242,42 @@ test('handles TRANSFER and isolates SANDBOX from PRODUCTION', async () => {
   assert.equal(db.store.get('subscriptionStates/sandbox_uid-old').isActive, false);
   assert.equal(db.store.get('subscriptionStates/sandbox_uid-new').isActive, true);
   assert.equal(db.store.get('subscriptionStates/production_uid-new'), undefined);
+});
+
+test('evaluates grace_period_expires_date and non_subscriptions sandbox isolation', () => {
+  const nowMs = Date.parse('2026-12-03T00:00:00Z');
+  const gracePayload = {
+    subscriber: {
+      entitlements: {
+        pro: {
+          expires_date: '2026-12-01T00:00:00Z',
+          grace_period_expires_date: '2026-12-10T00:00:00Z',
+          product_identifier: 'ev_pro_monthly',
+        },
+      },
+      subscriptions: {
+        ev_pro_monthly: { is_sandbox: false, store: 'app_store' },
+      },
+    },
+  };
+  const graceEval = evaluateSubscriberState(gracePayload, 'PRODUCTION', nowMs);
+  assert.equal(graceEval.isActive, true);
+  assert.equal(graceEval.expiresAtMs, Date.parse('2026-12-10T00:00:00Z'));
+
+  const lifetimeSandboxPayload = {
+    subscriber: {
+      entitlements: {
+        remove_ads: {
+          expires_date: null,
+          product_identifier: 'ev_lifetime',
+        },
+      },
+      subscriptions: {},
+      non_subscriptions: {
+        ev_lifetime: [{ is_sandbox: true, store: 'app_store' }],
+      },
+    },
+  };
+  assert.equal(evaluateSubscriberState(lifetimeSandboxPayload, 'PRODUCTION', nowMs).isActive, false);
+  assert.equal(evaluateSubscriberState(lifetimeSandboxPayload, 'SANDBOX', nowMs).isActive, true);
 });

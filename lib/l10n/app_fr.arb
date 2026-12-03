@@ -493,5 +493,14 @@
   "onboardingTitle3": "Budget Malin & Anti-Gaspillage",
   "onboardingDesc3": "Suivez revenus et dépenses en temps réel et surveillez les dates de péremption pour éviter le gaspillage.",
   "onboardingTitle4": "Liste de Courses Partagée",
-  "onboardingDesc4": "Rassemblez tous les besoins de la maison dans une liste partagée avec votre famille et restez synchronisés en direct."
+  "onboardingDesc4": "Rassemblez tous les besoins de la maison dans une liste partagée avec votre famille et restez synchronisés en direct.",
+  "manage": "Gérer",
+  "onboardingChip1A": "Gestion Familiale",
+  "onboardingChip1B": "Synchro en Direct",
+  "onboardingChip2A": "Coffre Digital",
+  "onboardingChip2B": "Alertes de Garantie",
+  "onboardingChip3A": "Revenus / Dépenses",
+  "onboardingChip3B": "Péremption & Zéro Gaspillage",
+  "onboardingChip4A": "Liste Partagée",
+  "onboardingChip4B": "Synchro Instantanée"
 }

@@ -1384,4 +1384,31 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get onboardingDesc4 =>
       'Evinizin tüm ihtiyaçlarını ailenizle ortak listede toplayın; markette hiçbir şeyi unutmayın ve anlık senkronize olun.';
+
+  @override
+  String get manage => 'Yönet';
+
+  @override
+  String get onboardingChip1A => 'Aile Yönetimi';
+
+  @override
+  String get onboardingChip1B => 'Canlı Senkronizasyon';
+
+  @override
+  String get onboardingChip2A => 'Dijital Kasa';
+
+  @override
+  String get onboardingChip2B => 'Garanti Bildirimleri';
+
+  @override
+  String get onboardingChip3A => 'Gelir / Gider';
+
+  @override
+  String get onboardingChip3B => 'SKT & Sıfır İsraf';
+
+  @override
+  String get onboardingChip4A => 'Ortak Liste';
+
+  @override
+  String get onboardingChip4B => 'Anlık Senkronize';
 }

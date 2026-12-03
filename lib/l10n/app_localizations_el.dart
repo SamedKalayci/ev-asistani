@@ -1390,4 +1390,31 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get onboardingDesc4 =>
       'Οργανώστε όλες τις ανάγκες του σπιτιού σε μια κοινή λίστα με την οικογένειά σας σε πραγματικό χρόνο.';
+
+  @override
+  String get manage => 'Διαχείριση';
+
+  @override
+  String get onboardingChip1A => 'Διαχείριση Οικογένειας';
+
+  @override
+  String get onboardingChip1B => 'Ζωντανός Συγχρονισμός';
+
+  @override
+  String get onboardingChip2A => 'Ψηφιακό Θησαυροφυλάκιο';
+
+  @override
+  String get onboardingChip2B => 'Ειδοποιήσεις Εγγύησης';
+
+  @override
+  String get onboardingChip3A => 'Έσοδα / Έξοδα';
+
+  @override
+  String get onboardingChip3B => 'Λήξη & Μηδέν Σπατάλη';
+
+  @override
+  String get onboardingChip4A => 'Κοινή Λίστα';
+
+  @override
+  String get onboardingChip4B => 'Άμεσος Συγχρονισμός';
 }

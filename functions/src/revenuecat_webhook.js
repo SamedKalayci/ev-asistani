@@ -60,6 +60,10 @@ function extractAffectedUserIds(event) {
   return Array.from(unique);
 }
 
+function isPurchaseMatchingEnvironment(purchase, expectSandbox) {
+  return !(purchase && typeof purchase.is_sandbox === 'boolean' && purchase.is_sandbox !== expectSandbox);
+}
+
 /**
  * Evaluates authoritative subscriber entitlements for the specified environment.
  * Prevents sandbox purchases from activating production state when subscription
@@ -69,6 +73,7 @@ function evaluateSubscriberState(subscriberPayload, environment, nowMs = Date.no
   const subscriber = (subscriberPayload && subscriberPayload.subscriber) || {};
   const entitlements = subscriber.entitlements || {};
   const subscriptions = subscriber.subscriptions || {};
+  const nonSubscriptions = subscriber.non_subscriptions || {};
   const expectSandbox = environment === 'SANDBOX';
 
   const activeEntitlements = [];
@@ -83,11 +88,33 @@ function evaluateSubscriberState(subscriberPayload, environment, nowMs = Date.no
 
     const prodId = typeof ent.product_identifier === 'string' ? ent.product_identifier : null;
     const sub = prodId ? subscriptions[prodId] : null;
-    if (sub && typeof sub.is_sandbox === 'boolean' && sub.is_sandbox !== expectSandbox) {
-      continue;
+    const nonSubList = prodId && Array.isArray(nonSubscriptions[prodId]) ? nonSubscriptions[prodId] : null;
+
+    if (sub) {
+      if (!isPurchaseMatchingEnvironment(sub, expectSandbox)) {
+        continue;
+      }
+    } else if (nonSubList && nonSubList.length > 0) {
+      const matchingNonSub = nonSubList.filter((item) => isPurchaseMatchingEnvironment(item, expectSandbox));
+      if (matchingNonSub.length === 0) {
+        continue;
+      }
     }
 
-    const expiresAtMs = ent.expires_date ? Date.parse(ent.expires_date) : null;
+    const baseExpiresAtMs = ent.expires_date ? Date.parse(ent.expires_date) : null;
+    const graceExpiresAtMs = ent.grace_period_expires_date ? Date.parse(ent.grace_period_expires_date) : null;
+
+    let expiresAtMs = null;
+    if (ent.expires_date) {
+      const validBase = Number.isFinite(baseExpiresAtMs) ? baseExpiresAtMs : null;
+      const validGrace = Number.isFinite(graceExpiresAtMs) ? graceExpiresAtMs : null;
+      if (validBase !== null && validGrace !== null) {
+        expiresAtMs = Math.max(validBase, validGrace);
+      } else {
+        expiresAtMs = validBase ?? validGrace ?? NaN;
+      }
+    }
+
     const isCurrentlyActive = expiresAtMs === null || (Number.isFinite(expiresAtMs) && expiresAtMs > nowMs);
     if (!isCurrentlyActive) continue;
 
@@ -101,8 +128,13 @@ function evaluateSubscriberState(subscriberPayload, environment, nowMs = Date.no
     if (!productIdentifier && prodId) {
       productIdentifier = prodId;
     }
-    if (!store && sub && typeof sub.store === 'string') {
-      store = sub.store;
+    if (!store) {
+      if (sub && typeof sub.store === 'string') {
+        store = sub.store;
+      } else if (nonSubList && nonSubList.length > 0) {
+        const matched = nonSubList.find((item) => isPurchaseMatchingEnvironment(item, expectSandbox) && typeof item.store === 'string');
+        if (matched) store = matched.store;
+      }
     }
   }
 
@@ -112,6 +144,13 @@ function evaluateSubscriberState(subscriberPayload, environment, nowMs = Date.no
     expiresAtMs: hasLifetime ? null : maxExpiresAtMs,
     productIdentifier,
     store,
+  };
+}
+
+function evaluateAllEnvironments(subscriberPayload, nowMs = Date.now()) {
+  return {
+    PRODUCTION: evaluateSubscriberState(subscriberPayload, 'PRODUCTION', nowMs),
+    SANDBOX: evaluateSubscriberState(subscriberPayload, 'SANDBOX', nowMs),
   };
 }
 
@@ -259,6 +298,7 @@ module.exports = {
   verifyBearerSecret,
   extractAffectedUserIds,
   evaluateSubscriberState,
+  evaluateAllEnvironments,
   fetchVerifiedSubscriber,
   createRevenueCatWebhookHandler,
 };

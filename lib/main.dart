@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,7 +49,9 @@ Future<void> main() async {
 
   // RevenueCat In-App Purchase servisini başlat
   try {
-    await PurchaseService.instance.init();
+    await PurchaseService.instance.init(
+      userId: FirebaseAuth.instance.currentUser?.uid,
+    );
   } catch (e) {
     debugPrint('PurchaseService başlatılırken hata: $e');
   }

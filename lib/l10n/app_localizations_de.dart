@@ -1381,4 +1381,31 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get onboardingDesc4 =>
       'Sammeln Sie alle Haushaltsbedarfe in einer gemeinsamen Liste mit Ihrer Familie; vergessen Sie nichts mehr und bleiben Sie synchronisiert.';
+
+  @override
+  String get manage => 'Verwalten';
+
+  @override
+  String get onboardingChip1A => 'Familienverwaltung';
+
+  @override
+  String get onboardingChip1B => 'Live-Synchronisation';
+
+  @override
+  String get onboardingChip2A => 'Digitaler Tresor';
+
+  @override
+  String get onboardingChip2B => 'Garantie-Hinweise';
+
+  @override
+  String get onboardingChip3A => 'Einnahmen / Ausgaben';
+
+  @override
+  String get onboardingChip3B => 'Ablauf & Kein Abfall';
+
+  @override
+  String get onboardingChip4A => 'Gemeinsame Liste';
+
+  @override
+  String get onboardingChip4B => 'Sofort Synchronisiert';
 }

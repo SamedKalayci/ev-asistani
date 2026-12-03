@@ -12,6 +12,7 @@ const { createRevenueCatWebhookHandler } = require('./src/revenuecat_webhook');
 const {
   createSubscriptionStateTriggerHandler,
   createFamilyMembershipTriggerHandler,
+  createSyncSubscriptionEntitlementHandler,
 } = require('./src/family_entitlement_sync');
 const { createDeleteUserAccountHandler } = require('./src/account_deletion');
 
@@ -45,8 +46,23 @@ exports.onFamilyMembershipWritten = onDocumentWritten(
   {
     document: 'families/{familyId}',
     region: 'europe-west1',
+    secrets: [revenueCatApiKey],
   },
-  createFamilyMembershipTriggerHandler({ db })
+  createFamilyMembershipTriggerHandler({
+    db,
+    getApiKey: () => revenueCatApiKey.value(),
+  })
+);
+
+exports.syncSubscriptionEntitlement = onCall(
+  {
+    region: 'europe-west1',
+    secrets: [revenueCatApiKey],
+  },
+  createSyncSubscriptionEntitlementHandler({
+    db,
+    getApiKey: () => revenueCatApiKey.value(),
+  })
 );
 
 exports.deleteUserAccount = onCall(

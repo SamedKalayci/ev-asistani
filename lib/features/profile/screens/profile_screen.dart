@@ -9,6 +9,7 @@ import '../../../core/providers/locale_provider.dart';
 import '../../../core/providers/currency_provider.dart';
 import '../../../core/providers/theme_provider.dart';
 import '../../../core/config/ad_config.dart';
+import '../../../core/controllers/purchase_controller.dart';
 import '../../../core/providers/ad_provider.dart';
 import '../../../core/providers/purchase_provider.dart';
 import '../../../core/providers/user_provider.dart';
@@ -1114,12 +1115,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget _buildAdFreeCard(BuildContext context, ColorScheme colorScheme) {
     final l10n = AppLocalizations.of(context)!;
     final isAdFree = ref.watch(isAdFreeProvider);
+    final isEntitlementResolved = ref.watch(isEntitlementResolvedProvider);
     final hasFamily = ref.watch(hasRealFamilyProvider);
 
-    // Ailesi olmayan kullanıcıya satın alma kartını gösterme
-    if (!hasFamily) return const SizedBox.shrink();
+    // Ailesi olmayan veya entitlement henüz çözümlenmemiş kullanıcıya satın alma kartını gösterme
+    if (!hasFamily || !isEntitlementResolved) return const SizedBox.shrink();
 
-    // Satın alım tamamlanmışsa kartı tamamen gizle
+    // Bireysel veya aile kaynaklı reklamsız erişim aktifse kartı tamamen gizle
     if (isAdFree) return const SizedBox.shrink();
 
 
@@ -1256,14 +1258,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
 
     try {
-      final service = ref.read(purchaseServiceProvider);
-      final customerInfo = await service.restorePurchases();
-      final isEntitled = service.hasActiveEntitlement(customerInfo);
-
-      if (isEntitled) {
-        ref.invalidate(customerInfoProvider);
-        ref.invalidate(familyEntitlementProvider);
-      }
+      final isEntitled = await ref
+          .read(purchaseControllerProvider.notifier)
+          .restorePurchases();
 
       closeOverlay();
 
@@ -1508,26 +1505,43 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 Icon(Icons.key_rounded,
                     size: 18, color: colorScheme.tertiary),
                 const SizedBox(width: AppSpacing.sm),
-                Text(
-                  '${l10n.inviteCode}:',
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                Expanded(
+                  child: Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        '${l10n.inviteCode}:',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: SelectableText(
+                          family.inviteCode,
+                          maxLines: 1,
+                          style: AppTypography.titleSmall.copyWith(
+                            fontSize: 14,
+                            color: colorScheme.onSurface,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                SelectableText(
-                  family.inviteCode,
-                  style: AppTypography.titleMedium.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const Spacer(),
+                const SizedBox(width: AppSpacing.xs),
                 IconButton(
                   icon: const Icon(Icons.copy_rounded, size: 18),
-                  tooltip: 'Kopyala',
+                  tooltip: l10n.copy,
                   color: colorScheme.primary,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                  padding: EdgeInsets.zero,
                   onPressed: () => _copyInviteCode(family.inviteCode),
                 ),
               ],
@@ -1775,7 +1789,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'Yönet',
+                      l10n.manage,
                       style: AppTypography.labelSmall.copyWith(
                         color: colorScheme.primary,
                         fontWeight: FontWeight.bold,

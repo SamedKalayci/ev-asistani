@@ -493,5 +493,14 @@
   "onboardingTitle3": "Orçamento Inteligente & Menos Desperdício",
   "onboardingDesc3": "Acompanhe receitas e despesas em tempo real e monitore as datas de validade para evitar desperdícios.",
   "onboardingTitle4": "Lista de Compras Compartilhada",
-  "onboardingDesc4": "Organize todas as necessidades da casa em uma lista compartilhada com sua família em tempo real."
+  "onboardingDesc4": "Organize todas as necessidades da casa em uma lista compartilhada com sua família em tempo real.",
+  "manage": "Gerenciar",
+  "onboardingChip1A": "Gestão Familiar",
+  "onboardingChip1B": "Sincronização ao Vivo",
+  "onboardingChip2A": "Cofre Digital",
+  "onboardingChip2B": "Alertas de Garantia",
+  "onboardingChip3A": "Receitas / Despesas",
+  "onboardingChip3B": "Validade & Zero Desperdício",
+  "onboardingChip4A": "Lista Compartilhada",
+  "onboardingChip4B": "Sincronização Instantânea"
 }

@@ -493,5 +493,14 @@
   "onboardingTitle3": "Bütçeni Koru, İsrafı Önle",
   "onboardingDesc3": "Gelir ve giderlerinizi anlık takip edin, gıdalarınızın son kullanma tarihlerini izleyerek israfın önüne geçin.",
   "onboardingTitle4": "Ortak Alışveriş & İhtiyaç Listesi",
-  "onboardingDesc4": "Evinizin tüm ihtiyaçlarını ailenizle ortak listede toplayın; markette hiçbir şeyi unutmayın ve anlık senkronize olun."
+  "onboardingDesc4": "Evinizin tüm ihtiyaçlarını ailenizle ortak listede toplayın; markette hiçbir şeyi unutmayın ve anlık senkronize olun.",
+  "manage": "Yönet",
+  "onboardingChip1A": "Aile Yönetimi",
+  "onboardingChip1B": "Canlı Senkronizasyon",
+  "onboardingChip2A": "Dijital Kasa",
+  "onboardingChip2B": "Garanti Bildirimleri",
+  "onboardingChip3A": "Gelir / Gider",
+  "onboardingChip3B": "SKT & Sıfır İsraf",
+  "onboardingChip4A": "Ortak Liste",
+  "onboardingChip4B": "Anlık Senkronize"
 }

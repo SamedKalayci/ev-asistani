@@ -1375,4 +1375,31 @@ class AppLocalizationsAz extends AppLocalizations {
   @override
   String get onboardingDesc4 =>
       'Evinizin bütün ehtiyaclarını ailənizlə ortaq siyahıda toplayın; anlıq sinxronlaşaraq heç nəyi unutmayın.';
+
+  @override
+  String get manage => 'İdarə et';
+
+  @override
+  String get onboardingChip1A => 'Ailə İdarəetməsi';
+
+  @override
+  String get onboardingChip1B => 'Canlı Sinxronizasiya';
+
+  @override
+  String get onboardingChip2A => 'Rəqəmsal Kasa';
+
+  @override
+  String get onboardingChip2B => 'Zəmanət Bildirişləri';
+
+  @override
+  String get onboardingChip3A => 'Gəlir / Xərc';
+
+  @override
+  String get onboardingChip3B => 'SİT & Sıfır İsraf';
+
+  @override
+  String get onboardingChip4A => 'Ortaq Siyahı';
+
+  @override
+  String get onboardingChip4B => 'Anlıq Sinxronizasiya';
 }

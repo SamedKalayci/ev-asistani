@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/controllers/purchase_controller.dart';
+import '../../../core/providers/ad_provider.dart';
 import '../../../core/providers/purchase_provider.dart';
-import '../../../core/providers/user_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_shadows.dart';
@@ -155,10 +155,77 @@ class _PaywallBottomSheetState extends ConsumerState<PaywallBottomSheet> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isAdFree = ref.watch(isAdFreeProvider);
     final isIOS = !kIsWeb && Platform.isIOS;
     final cancelNoticeText = isIOS
         ? l10n.cancelNoticeIos
         : l10n.cancelNoticeAndroid;
+
+    if (isAdFree) {
+      return Container(
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerLowest,
+          borderRadius: AppRadius.borderTopXl,
+          boxShadow: AppShadows.lg,
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => Navigator.pop(context),
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+                const Icon(
+                  Icons.verified_rounded,
+                  color: AppColors.primary,
+                  size: 56,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  l10n.adFreeTitle,
+                  style: AppTypography.headlineSmall.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  l10n.adFreeActivatedToast,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _buildFeatureTile(
+                  colorScheme,
+                  icon: Icons.groups_rounded,
+                  title: l10n.allFamilyIncludedTitle,
+                  subtitle: l10n.allFamilyIncludedSubtitle,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                SizedBox(
+                  width: double.infinity,
+                  child: PrimaryButton(
+                    text: MaterialLocalizations.of(context).closeButtonLabel,
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     // RevenueCat dynamic offerings dinleme
     final offeringsAsync = ref.watch(offeringsProvider);

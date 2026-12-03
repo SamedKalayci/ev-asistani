@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const {
   createSubscriptionStateTriggerHandler,
   createFamilyMembershipTriggerHandler,
+  createSyncSubscriptionEntitlementHandler,
 } = require('../src/family_entitlement_sync');
 
 function createInMemoryFirestore() {
@@ -222,4 +223,169 @@ test('firestore.rules blocks client writes to protected billing and legacy field
   assert.match(familiesBlock[1], /!hasProtectedBillingFields\(request\.resource\.data\)/);
   assert.match(familiesBlock[1], /!modifiesProtectedBillingFields\(\)/);
   assert.doesNotMatch(familiesBlock[1], /hasOnly\(\[[^\]]*'(isAdFree|isPremium)'/);
+});
+
+test('newly joined free member inherits active family ad-free status and backfill recovers missing RC state', async () => {
+  const db = createInMemoryFirestore();
+  db.store.set('families/fam-join', {
+    memberUids: ['userA'],
+    isAdFree: false,
+  });
+
+  const onFamWithApi = createFamilyMembershipTriggerHandler({
+    db,
+    nowFn: () => NOW,
+    getApiKey: () => 'rc-api-key',
+    fetchImpl: async (url) => ({
+      ok: true,
+      status: url.includes('userA') ? 200 : 404,
+      json: async () => ({
+        subscriber: {
+          entitlements: {
+            pro: {
+              expires_date: '2099-01-01T00:00:00Z',
+              product_identifier: 'ev_pro_yearly',
+            },
+          },
+          subscriptions: {
+            ev_pro_yearly: {
+              is_sandbox: false,
+              store: 'app_store',
+            },
+          },
+        },
+      }),
+    }),
+  });
+
+  // User A creates family before webhook populated subscriptionStates -> API backfill unlocks family
+  const createRes = await onFamWithApi({
+    params: { familyId: 'fam-join' },
+    data: {
+      before: { exists: false, data: () => undefined },
+      after: { exists: true, data: () => ({ memberUids: ['userA'] }) },
+    },
+  });
+  assert.equal(createRes.isAdFree, true);
+  assert.deepEqual(createRes.activeSubscriberUids, ['userA']);
+  assert.equal(db.store.get('subscriptionStates/production_userA').isActive, true);
+
+  // Free guest User B joins family -> inherits ad-free without gaining subscription ownership
+  db.store.set('families/fam-join', {
+    memberUids: ['userA', 'userB'],
+    isAdFree: false,
+  });
+  const joinRes = await onFamWithApi({
+    params: { familyId: 'fam-join' },
+    data: {
+      before: { exists: true, data: () => ({ memberUids: ['userA'] }) },
+      after: { exists: true, data: () => ({ memberUids: ['userA', 'userB'] }) },
+    },
+  });
+  assert.equal(joinRes.isAdFree, true);
+  assert.deepEqual(joinRes.activeSubscriberUids, ['userA']);
+  assert.equal(db.store.get('familyEntitlements/fam-join').memberCount, 2);
+});
+
+test('syncSubscriptionEntitlement enforces auth, isolates sandbox, rate-limits, and avoids trigger loops', async () => {
+  const db = createInMemoryFirestore();
+  db.store.set('families/fam-tf', {
+    memberUids: ['userA', 'userB'],
+    isAdFree: false,
+  });
+
+  let apiCalls = 0;
+  let isSandboxPurchase = true;
+  let currentNowMs = NOW;
+
+  const syncHandler = createSyncSubscriptionEntitlementHandler({
+    db,
+    getApiKey: () => 'rc-api-key',
+    nowFn: () => currentNowMs,
+    cooldownMs: 30 * 1000,
+    fetchImpl: async () => {
+      apiCalls++;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          subscriber: {
+            entitlements: {
+              remove_ads: {
+                expires_date: '2099-01-01T00:00:00Z',
+                product_identifier: 'ev_pro_yearly',
+              },
+            },
+            subscriptions: {
+              ev_pro_yearly: {
+                is_sandbox: isSandboxPurchase,
+                store: 'app_store',
+              },
+            },
+          },
+        }),
+      };
+    },
+  });
+
+  // Unauthenticated caller must be rejected
+  await assert.rejects(() => syncHandler({ auth: null }), { code: 'unauthenticated' });
+
+  // Sandbox purchase is recorded for observability but NEVER grants family-wide ad-free
+  const sandboxResult = await syncHandler({ auth: { uid: 'userA' }, data: { uid: 'victimUid' } });
+  assert.equal(sandboxResult.status, 'synced');
+  assert.equal(sandboxResult.uid, 'userA');
+  assert.equal(sandboxResult.isProductionActive, false);
+  assert.equal(sandboxResult.isSandboxActive, true);
+  assert.equal(db.store.get('subscriptionStates/sandbox_userA').isActive, true);
+  assert.equal(db.store.get('familyEntitlements/fam-tf').isAdFree, false);
+  assert.deepEqual(db.store.get('familyEntitlements/fam-tf').activeSubscriberUids, []);
+  assert.equal(apiCalls, 1);
+
+  // Immediate repeat call within cooldown is rate-limited with zero RevenueCat API calls
+  const rateLimited = await syncHandler({ auth: { uid: 'userA' } });
+  assert.equal(rateLimited.status, 'rate_limited');
+  assert.equal(apiCalls, 1);
+
+  // After cooldown expires, PRODUCTION purchase activates family entitlement
+  currentNowMs += 31 * 1000;
+  isSandboxPurchase = false;
+  const prodResult = await syncHandler({ auth: { uid: 'userA' } });
+  assert.equal(prodResult.status, 'synced');
+  assert.equal(prodResult.isProductionActive, true);
+  assert.equal(db.store.get('subscriptionStates/production_userA').isActive, true);
+  assert.equal(db.store.get('familyEntitlements/fam-tf').isAdFree, true);
+  assert.equal(db.store.get('familyEntitlements/fam-tf').verifiedAdFree, true);
+  assert.deepEqual(db.store.get('familyEntitlements/fam-tf').activeSubscriberUids, ['userA']);
+  assert.equal(apiCalls, 2);
+
+  // Semantically identical subscriptionState write skips redundant recompute
+  const onSub = createSubscriptionStateTriggerHandler({ db, nowFn: () => currentNowMs });
+  const unchangedSubRes = await onSub({
+    params: { docId: 'production_userA' },
+    data: {
+      before: {
+        exists: true,
+        data: () => ({ environment: 'PRODUCTION', isActive: true, expiresAtMs: FUTURE, verifiedAtMs: currentNowMs - 5000 }),
+      },
+      after: {
+        exists: true,
+        data: () => ({ environment: 'PRODUCTION', isActive: true, expiresAtMs: FUTURE, verifiedAtMs: currentNowMs }),
+      },
+    },
+  });
+  assert.equal(unchangedSubRes.status, 'skipped_unchanged');
+
+  // When subscriber leaves, family returns to free
+  db.store.set('families/fam-tf', { memberUids: ['userB'], isAdFree: false });
+  const onFam = createFamilyMembershipTriggerHandler({ db, nowFn: () => currentNowMs });
+  const afterLeave = await onFam({
+    params: { familyId: 'fam-tf' },
+    data: {
+      before: { exists: true, data: () => ({ memberUids: ['userA', 'userB'] }) },
+      after: { exists: true, data: () => ({ memberUids: ['userB'] }) },
+    },
+  });
+  assert.equal(afterLeave.isAdFree, false);
+  assert.deepEqual(afterLeave.activeSubscriberUids, []);
 });

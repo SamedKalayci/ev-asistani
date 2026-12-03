@@ -2695,6 +2695,60 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Evinizin tüm ihtiyaçlarını ailenizle ortak listede toplayın; markette hiçbir şeyi unutmayın ve anlık senkronize olun.'**
   String get onboardingDesc4;
+
+  /// No description provided for @manage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yönet'**
+  String get manage;
+
+  /// No description provided for @onboardingChip1A.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aile Yönetimi'**
+  String get onboardingChip1A;
+
+  /// No description provided for @onboardingChip1B.
+  ///
+  /// In tr, this message translates to:
+  /// **'Canlı Senkronizasyon'**
+  String get onboardingChip1B;
+
+  /// No description provided for @onboardingChip2A.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dijital Kasa'**
+  String get onboardingChip2A;
+
+  /// No description provided for @onboardingChip2B.
+  ///
+  /// In tr, this message translates to:
+  /// **'Garanti Bildirimleri'**
+  String get onboardingChip2B;
+
+  /// No description provided for @onboardingChip3A.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gelir / Gider'**
+  String get onboardingChip3A;
+
+  /// No description provided for @onboardingChip3B.
+  ///
+  /// In tr, this message translates to:
+  /// **'SKT & Sıfır İsraf'**
+  String get onboardingChip3B;
+
+  /// No description provided for @onboardingChip4A.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ortak Liste'**
+  String get onboardingChip4A;
+
+  /// No description provided for @onboardingChip4B.
+  ///
+  /// In tr, this message translates to:
+  /// **'Anlık Senkronize'**
+  String get onboardingChip4B;
 }
 
 class _AppLocalizationsDelegate

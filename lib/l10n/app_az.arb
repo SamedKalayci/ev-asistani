@@ -493,5 +493,14 @@
   "onboardingTitle3": "Büdcəyə Nəzarət və İsrafın Qarşısı",
   "onboardingDesc3": "Gəlir və xərclərinizi anlıq izləyin, ərzaqların son istifadə tarixlərinə nəzarət edərək israfın qarşısını alın.",
   "onboardingTitle4": "Ortaq Alış-veriş və Ehtiyac Siyahısı",
-  "onboardingDesc4": "Evinizin bütün ehtiyaclarını ailənizlə ortaq siyahıda toplayın; anlıq sinxronlaşaraq heç nəyi unutmayın."
+  "onboardingDesc4": "Evinizin bütün ehtiyaclarını ailənizlə ortaq siyahıda toplayın; anlıq sinxronlaşaraq heç nəyi unutmayın.",
+  "manage": "İdarə et",
+  "onboardingChip1A": "Ailə İdarəetməsi",
+  "onboardingChip1B": "Canlı Sinxronizasiya",
+  "onboardingChip2A": "Rəqəmsal Kasa",
+  "onboardingChip2B": "Zəmanət Bildirişləri",
+  "onboardingChip3A": "Gəlir / Xərc",
+  "onboardingChip3B": "SİT & Sıfır İsraf",
+  "onboardingChip4A": "Ortaq Siyahı",
+  "onboardingChip4B": "Anlıq Sinxronizasiya"
 }

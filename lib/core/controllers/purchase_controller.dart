@@ -55,9 +55,12 @@ class PurchaseController extends StateNotifier<bool> {
   }
 
   /// Satın alma veya geri yükleme başarılı olduğunda bellek içi flag'i ve provider'ları yeniler.
-  /// Firestore abonelik durumları yalnızca sunucu (RevenueCat webhook) tarafından yazılır.
+  /// Firestore abonelik durumları yalnızca sunucu (RevenueCat webhook / callable) tarafından yazılır.
   Future<void> _applyProSuccess() async {
     AdService.instance.setPremium(true);
+    try {
+      await _ref.read(purchaseServiceProvider).syncServerEntitlement();
+    } catch (_) {}
     _ref.invalidate(customerInfoProvider);
     _ref.invalidate(familyEntitlementProvider);
   }

@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/ad_provider.dart';
+import '../../../core/providers/purchase_provider.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../shared/models/family_model.dart';
 import '../../../shared/models/user_model.dart';
@@ -54,6 +57,7 @@ class FamilyNotifier extends AsyncNotifier<void> {
     ref.invalidate(userProvider);
     ref.invalidate(currentFamilyProvider);
     ref.invalidate(familyMembersProvider);
+    ref.invalidate(familyEntitlementProvider);
   }
 
   /// Yeni bir ev / aile oluşturur.
@@ -65,6 +69,9 @@ class FamilyNotifier extends AsyncNotifier<void> {
         familyName: familyName,
         ownerUid: uid,
       );
+      if (ref.read(isAdFreeProvider)) {
+        unawaited(ref.read(purchaseServiceProvider).syncServerEntitlement());
+      }
       _refreshProviders();
     });
   }

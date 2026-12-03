@@ -138,6 +138,13 @@ class AppTheme {
         color: AppColors.outlineVariant.withValues(alpha: 0.3),
         thickness: 1,
       ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.inverseSurface,
+        contentTextStyle: AppTypography.bodyMedium.copyWith(
+          color: AppColors.onPrimary,
+        ),
+        actionTextColor: AppColors.inversePrimary,
+      ),
     );
   }
 
@@ -247,6 +254,13 @@ class AppTheme {
       dividerTheme: DividerThemeData(
         color: AppColors.darkOutlineVariant.withValues(alpha: 0.3),
         thickness: 1,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.darkSurfaceContainerHigh,
+        contentTextStyle: AppTypography.bodyMedium.copyWith(
+          color: AppColors.onPrimary,
+        ),
+        actionTextColor: AppColors.darkPrimary,
       ),
     );
   }

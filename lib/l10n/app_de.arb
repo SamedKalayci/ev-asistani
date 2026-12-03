@@ -493,5 +493,14 @@
   "onboardingTitle3": "Budget schonen, Verschwendung stoppen",
   "onboardingDesc3": "Verfolgen Sie Einnahmen und Ausgaben in Echtzeit und behalten Sie Verfallsdaten stets im Blick.",
   "onboardingTitle4": "Geteilte Einkaufs- & Bedarfsliste",
-  "onboardingDesc4": "Sammeln Sie alle Haushaltsbedarfe in einer gemeinsamen Liste mit Ihrer Familie; vergessen Sie nichts mehr und bleiben Sie synchronisiert."
+  "onboardingDesc4": "Sammeln Sie alle Haushaltsbedarfe in einer gemeinsamen Liste mit Ihrer Familie; vergessen Sie nichts mehr und bleiben Sie synchronisiert.",
+  "manage": "Verwalten",
+  "onboardingChip1A": "Familienverwaltung",
+  "onboardingChip1B": "Live-Synchronisation",
+  "onboardingChip2A": "Digitaler Tresor",
+  "onboardingChip2B": "Garantie-Hinweise",
+  "onboardingChip3A": "Einnahmen / Ausgaben",
+  "onboardingChip3B": "Ablauf & Kein Abfall",
+  "onboardingChip4A": "Gemeinsame Liste",
+  "onboardingChip4B": "Sofort Synchronisiert"
 }

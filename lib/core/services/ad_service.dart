@@ -28,6 +28,8 @@ class AdService {
 
   bool get canRequestAds => _canRequestAds;
 
+  bool get isPremiumResolved => _isPremiumResolved;
+
   /// Freemium kontrol bayrağı (Varsayılan: false).
   /// [isPremium] true ise Interstitial reklamlar gösterilmez.
   bool isPremium = false;
@@ -38,12 +40,30 @@ class AdService {
     if (value) {
       _preloadedInterstitialAd?.dispose();
       _preloadedInterstitialAd = null;
+      _preloadedRewardedAd?.dispose();
+      _preloadedRewardedAd = null;
     } else if (_isInitialized && _canRequestAds && AdConfig.enableInterstitialAds) {
       preloadInterstitialAd();
     }
   }
 
   void clearPremiumResolution() => _isPremiumResolved = false;
+
+  @visibleForTesting
+  void resetForTesting() {
+    _isInitialized = false;
+    _canRequestAds = false;
+    _isPremiumResolved = false;
+    _isShowingInterstitial = false;
+    isPremium = false;
+    _preloadedInterstitialAd?.dispose();
+    _preloadedInterstitialAd = null;
+    _preloadedRewardedAd?.dispose();
+    _preloadedRewardedAd = null;
+    _isInterstitialLoading = false;
+    _isRewardedLoading = false;
+    _sessionFeatureCounts.clear();
+  }
 
   InterstitialAd? _preloadedInterstitialAd;
   bool _isInterstitialLoading = false;
@@ -178,8 +198,12 @@ class AdService {
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
-          _preloadedInterstitialAd = ad;
           _isInterstitialLoading = false;
+          if (isPremium || !_isPremiumResolved) {
+            ad.dispose();
+            return;
+          }
+          _preloadedInterstitialAd = ad;
           debugPrint('Interstitial ad preloaded.');
         },
         onAdFailedToLoad: (error) {
@@ -250,6 +274,7 @@ class AdService {
   /// Önceden yüklenmiş reklamı gösterir ve hemen yenisini yüklemeye başlar.
   Future<void> showInterstitialAd() async {
     if (!await _canShowInterstitialNow()) return;
+    if (isPremium || !_isPremiumResolved) return;
 
     final ad = _preloadedInterstitialAd;
     if (ad == null) {
