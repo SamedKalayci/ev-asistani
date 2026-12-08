@@ -10,6 +10,7 @@ const { defineSecret, defineString } = require('firebase-functions/params');
 
 const { createRevenueCatWebhookHandler } = require('./src/revenuecat_webhook');
 const {
+  parseAllowedUidSet,
   resolveEntitlementEnvironment,
   createSubscriptionStateTriggerHandler,
   createFamilyMembershipTriggerHandler,
@@ -29,12 +30,17 @@ const revenueCatApiKey = defineSecret('REVENUECAT_API_KEY');
 const entitlementEnvironmentParam = defineString('ENTITLEMENT_ENVIRONMENT', {
   default: 'PRODUCTION',
 });
+const sandboxTestUidsParam = defineString('SANDBOX_TEST_UIDS', {
+  default: '',
+});
 
 const getEntitlementEnvironment = () =>
   resolveEntitlementEnvironment({
     configuredEnvironment: entitlementEnvironmentParam.value(),
     projectId: process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || '',
   });
+
+const getSandboxAllowedUids = () => parseAllowedUidSet(sandboxTestUidsParam.value());
 
 exports.revenueCatWebhook = onRequest(
   {
@@ -56,6 +62,7 @@ exports.onSubscriptionStateWritten = onDocumentWritten(
   createSubscriptionStateTriggerHandler({
     db,
     getEntitlementEnvironment,
+    getSandboxAllowedUids,
   })
 );
 
@@ -69,6 +76,7 @@ exports.onFamilyMembershipWritten = onDocumentWritten(
     db,
     getApiKey: () => revenueCatApiKey.value(),
     getEntitlementEnvironment,
+    getSandboxAllowedUids,
   })
 );
 
@@ -81,6 +89,7 @@ exports.syncSubscriptionEntitlement = onCall(
     db,
     getApiKey: () => revenueCatApiKey.value(),
     getEntitlementEnvironment,
+    getSandboxAllowedUids,
   })
 );
 

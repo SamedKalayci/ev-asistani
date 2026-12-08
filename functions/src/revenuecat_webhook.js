@@ -212,14 +212,42 @@ function createRevenueCatWebhookHandler({
       return;
     }
 
+    if (eventType === 'TEST') {
+      res.status(200).json({
+        status: 'ignored_test',
+        updatedUids: [],
+        skippedOutOfOrderUids: [],
+        skippedDeletedUids: [],
+      });
+      return;
+    }
+
     const affectedUserIds = extractAffectedUserIds(event);
     const nowMs = nowFn();
+
+    // Avoid external API verification calls for UIDs already deleted/deleting.
+    const precheckRefs = affectedUserIds.map((uid) => ({
+      uid,
+      ref: db.collection('accountDeletionJobs').doc(uid),
+    }));
+    const deletedPrecheckUids = new Set();
+    if (precheckRefs.length > 0 && precheckRefs.every(({ ref }) => typeof ref.get === 'function')) {
+      const precheckSnaps = await Promise.all(precheckRefs.map(({ ref }) => ref.get()));
+      for (let i = 0; i < precheckRefs.length; i++) {
+        const snap = precheckSnaps[i];
+        const jobData = snap && snap.exists ? snap.data() || {} : null;
+        if (jobData && (jobData.status === 'in_progress' || jobData.status === 'completed')) {
+          deletedPrecheckUids.add(precheckRefs[i].uid);
+        }
+      }
+    }
+    const nonDeletedPrecheckUids = affectedUserIds.filter((uid) => !deletedPrecheckUids.has(uid));
 
     // Verify authoritative entitlements via RevenueCat API before entering transaction.
     let verifiedByUid;
     try {
       const entries = await Promise.all(
-        affectedUserIds.map(async (uid) => {
+        nonDeletedPrecheckUids.map(async (uid) => {
           const payload = await fetchVerifiedSubscriber(uid, apiKey, fetchImpl);
           const evaluated = evaluateSubscriberState(payload, environment, nowMs);
           return [uid, evaluated];
@@ -237,21 +265,40 @@ function createRevenueCatWebhookHandler({
     const outcome = await db.runTransaction(async (tx) => {
       const existingEvent = await tx.get(eventRef);
       if (existingEvent.exists) {
-        return { status: 'duplicate', updatedUids: [], skippedOutOfOrderUids: [] };
+        return {
+          status: 'duplicate',
+          updatedUids: [],
+          skippedOutOfOrderUids: [],
+          skippedDeletedUids: [],
+        };
       }
 
       const stateRefs = affectedUserIds.map((uid) => ({
         uid,
-        ref: db.collection('subscriptionStates').doc(`${envPrefix}_${uid}`),
+        stateRef: db.collection('subscriptionStates').doc(`${envPrefix}_${uid}`),
+        jobRef: db.collection('accountDeletionJobs').doc(uid),
       }));
 
-      const stateSnaps = await Promise.all(stateRefs.map(({ ref }) => tx.get(ref)));
+      const [stateSnaps, jobSnaps] = await Promise.all([
+        Promise.all(stateRefs.map(({ stateRef }) => tx.get(stateRef))),
+        Promise.all(stateRefs.map(({ jobRef }) => tx.get(jobRef))),
+      ]);
+
       const updatedUids = [];
       const skippedOutOfOrderUids = [];
+      const skippedDeletedUids = [];
 
       for (let i = 0; i < stateRefs.length; i++) {
-        const { uid, ref } = stateRefs[i];
+        const { uid, stateRef } = stateRefs[i];
         const snap = stateSnaps[i];
+        const jobSnap = jobSnaps[i];
+        const jobData = jobSnap && jobSnap.exists ? jobSnap.data() || {} : null;
+
+        if (jobData && (jobData.status === 'in_progress' || jobData.status === 'completed')) {
+          skippedDeletedUids.push(uid);
+          continue;
+        }
+
         const existingData = snap.exists ? snap.data() : null;
         const lastTs = existingData && Number(existingData.lastEventTimestampMs);
 
@@ -261,7 +308,12 @@ function createRevenueCatWebhookHandler({
         }
 
         const verified = verifiedByUid.get(uid);
-        tx.set(ref, {
+        if (!verified) {
+          skippedDeletedUids.push(uid);
+          continue;
+        }
+
+        tx.set(stateRef, {
           uid,
           environment,
           isActive: verified.isActive,
@@ -282,11 +334,17 @@ function createRevenueCatWebhookHandler({
         eventType,
         environment,
         eventTimestampMs,
-        affectedUserIds,
+        affectedUserIds: updatedUids,
+        skippedDeletedUids,
         processedAtMs: nowMs,
       });
 
-      return { status: 'processed', updatedUids, skippedOutOfOrderUids };
+      return {
+        status: 'processed',
+        updatedUids,
+        skippedOutOfOrderUids,
+        skippedDeletedUids,
+      };
     });
 
     res.status(200).json(outcome);

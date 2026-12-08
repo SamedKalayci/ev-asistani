@@ -151,6 +151,13 @@ function createGenerateFamilyInviteHandler({
       }
 
       const famData = famSnap.data() || {};
+      if (famData.deletionInProgress === true) {
+        throw new HttpsErrorImpl(
+          'failed-precondition',
+          'Family is being deleted.',
+          { reason: 'family-not-found' }
+        );
+      }
       const ownerId =
         (typeof famData.ownerId === 'string' && famData.ownerId.trim()) ||
         (typeof famData.createdBy === 'string' && famData.createdBy.trim()) ||
@@ -351,6 +358,13 @@ function createRedeemFamilyInviteHandler({
 
       const famData = familySnap.data() || {};
       const currentMembers = normalizeMemberUids(famData.memberUids);
+      if (famData.deletionInProgress === true || currentMembers.length === 0) {
+        throw new HttpsErrorImpl(
+          'failed-precondition',
+          'Family is no longer accepting invitations.',
+          { reason: 'invite-invalid' }
+        );
+      }
       if (currentMembers.includes(uid)) {
         throw new HttpsErrorImpl(
           'already-exists',

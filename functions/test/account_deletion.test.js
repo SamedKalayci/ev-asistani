@@ -2,7 +2,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createDeleteUserAccountHandler } = require('../src/account_deletion');
+const {
+  createDeleteUserAccountHandler,
+  executeAccountDeletion,
+} = require('../src/account_deletion');
+const {
+  createGenerateFamilyInviteHandler,
+  createRedeemFamilyInviteHandler,
+} = require('../src/family_invites');
 
 function createDeletionFakeInfra() {
   const store = new Map();
@@ -48,6 +55,8 @@ function createDeletionFakeInfra() {
                 if (!path.startsWith(`${name}/`) || path.split('/').length !== 2) continue;
                 const val = data[field];
                 if (op === 'array-contains' && Array.isArray(val) && val.includes(value)) {
+                  docs.push({ id: path.split('/').pop(), data: () => structuredClone(data) });
+                } else if (op === '==' && val === value) {
                   docs.push({ id: path.split('/').pop(), data: () => structuredClone(data) });
                 }
               }
@@ -235,4 +244,140 @@ test('multi-member owner deletion transfers ownership, preserves shared data, an
   // Calling again returns already_completed without touching Auth
   const secondRetry = await handler({ auth: { uid: 'u1', token: { auth_time: FRESH_AUTH_TIME } } });
   assert.equal(secondRetry.status, 'already_completed');
+});
+
+test('anonymous user deletion succeeds with stale auth_time, deletes recursive user tree & inviteRateLimits, and cleans all historical familyInvites', async () => {
+  const { db, bucket, auth, storageFiles, deletedAuthUsers } = createDeletionFakeInfra();
+
+  db.store.set('users/anon1', { uid: 'anon1', familyId: 'fam-anon' });
+  db.store.set('users/anon1/notifications/n1', { title: 'Alert' });
+  db.store.set('families/fam-anon', {
+    ownerId: 'anon1',
+    createdBy: 'anon1',
+    inviteCode: 'LEGACYCODE',
+    activeInviteCode: 'ACTIVE1234',
+    memberUids: ['anon1'],
+    memberIds: ['anon1'],
+  });
+  db.store.set('families/fam-anon/budgets/b1', { limit: 100 });
+  db.store.set('familyInvites/LEGACYCODE', { familyId: 'fam-anon', ownerId: 'anon1' });
+  db.store.set('familyInvites/ACTIVE1234', { familyId: 'fam-anon', ownerId: 'anon1', status: 'active' });
+  db.store.set('familyInvites/OLDREVOKED', { familyId: 'fam-anon', ownerId: 'anon1', status: 'revoked' });
+  db.store.set('familyInvites/OLDUSED123', { familyId: 'fam-anon', ownerId: 'anon1', status: 'used' });
+  db.store.set('inviteRateLimits/generate_anon1', { timestamps: [NOW - 1000] });
+  db.store.set('inviteRateLimits/redeem_anon1', { timestamps: [NOW - 1000] });
+  storageFiles.add('users/anon1/profile.png');
+  storageFiles.add('families/fam-anon/vault/id.pdf');
+
+  const handler = createDeleteUserAccountHandler({ db, bucket, auth, nowFn: () => NOW });
+
+  // Registered user with stale auth_time MUST still be rejected
+  await assert.rejects(
+    () =>
+      handler({
+        auth: {
+          uid: 'reg1',
+          token: { auth_time: STALE_AUTH_TIME, firebase: { sign_in_provider: 'password' } },
+        },
+      }),
+    { code: 'failed-precondition', message: 'requires-recent-login' }
+  );
+
+  // Anonymous user with stale auth_time MUST succeed
+  const res = await handler({
+    auth: {
+      uid: 'anon1',
+      token: { auth_time: STALE_AUTH_TIME, firebase: { sign_in_provider: 'anonymous' } },
+    },
+  });
+  assert.equal(res.status, 'completed');
+  assert.deepEqual(res.deletedFamilyIds, ['fam-anon']);
+  assert.equal(db.store.get('users/anon1'), undefined);
+  assert.equal(db.store.get('users/anon1/notifications/n1'), undefined);
+  assert.equal(db.store.get('families/fam-anon'), undefined);
+  assert.equal(db.store.get('families/fam-anon/budgets/b1'), undefined);
+  assert.equal(db.store.get('familyInvites/LEGACYCODE'), undefined);
+  assert.equal(db.store.get('familyInvites/ACTIVE1234'), undefined);
+  assert.equal(db.store.get('familyInvites/OLDREVOKED'), undefined);
+  assert.equal(db.store.get('familyInvites/OLDUSED123'), undefined);
+  assert.equal(db.store.get('inviteRateLimits/generate_anon1'), undefined);
+  assert.equal(db.store.get('inviteRateLimits/redeem_anon1'), undefined);
+  assert.equal(storageFiles.size, 0);
+  assert.deepEqual(deletedAuthUsers, ['anon1']);
+});
+
+test('ownership transfer updates next owner user role, empty-family owner deletion cleans family, and concurrent invite join is blocked', async () => {
+  const { db, bucket, auth, storageFiles } = createDeletionFakeInfra();
+
+  // Case A: Multi-member transfer updates users/{u2}.role to 'owner' & keeps Family PRO
+  db.store.set('users/u1', { uid: 'u1', familyId: 'fam-pro', role: 'owner' });
+  db.store.set('users/u2', { uid: 'u2', familyId: 'fam-pro', role: 'member' });
+  db.store.set('families/fam-pro', {
+    ownerId: 'u1',
+    createdBy: 'u1',
+    memberUids: ['u1', 'u2'],
+    memberIds: ['u1', 'u2'],
+  });
+  db.store.set('subscriptionStates/production_u2', {
+    uid: 'u2',
+    environment: 'PRODUCTION',
+    isActive: true,
+    expiresAtMs: Date.parse('2099-01-01T00:00:00Z'),
+  });
+  storageFiles.add('families/fam-pro/vault/deed.pdf');
+
+  const resMulti = await executeAccountDeletion({ db, bucket, auth, uid: 'u1', nowFn: () => NOW });
+  assert.equal(resMulti.status, 'completed');
+  assert.deepEqual(resMulti.updatedFamilyIds, ['fam-pro']);
+  assert.equal(db.store.get('families/fam-pro').ownerId, 'u2');
+  assert.equal(db.store.get('users/u2').role, 'owner');
+  assert.equal(db.store.get('familyEntitlements/fam-pro').isAdFree, true);
+  assert.equal(storageFiles.has('families/fam-pro/vault/deed.pdf'), true);
+
+  // Case B: Empty family discovered via ownerId only is deleted
+  db.store.set('families/fam-empty', {
+    ownerId: 'u3',
+    createdBy: 'u3',
+    memberUids: [],
+    memberIds: [],
+  });
+  const resEmpty = await executeAccountDeletion({ db, bucket, auth, uid: 'u3', nowFn: () => NOW });
+  assert.deepEqual(resEmpty.deletedFamilyIds, ['fam-empty']);
+  assert.equal(db.store.get('families/fam-empty'), undefined);
+
+  // Case C: Concurrent invite redemption / generation blocked once family deletionInProgress is set
+  const inviteDb = createDeletionFakeInfra().db;
+  inviteDb.store.set('users/u4', { uid: 'u4', familyId: 'fam-del', role: 'owner' });
+  inviteDb.store.set('users/joiner', { uid: 'joiner', familyId: null, role: 'member' });
+  inviteDb.store.set('families/fam-del', {
+    ownerId: 'u4',
+    createdBy: 'u4',
+    memberUids: ['u4'],
+    memberIds: ['u4'],
+    activeInviteCode: 'CONC123456',
+    deletionInProgress: true,
+  });
+  inviteDb.store.set('familyInvites/CONC123456', {
+    code: 'CONC123456',
+    familyId: 'fam-del',
+    ownerId: 'u4',
+    status: 'active',
+    expiresAtMs: NOW + 60_000,
+  });
+
+  const genHandler = createGenerateFamilyInviteHandler({ db: inviteDb, nowFn: () => NOW });
+  const redeemHandler = createRedeemFamilyInviteHandler({
+    db: inviteDb,
+    nowFn: () => NOW,
+    recomputeEntitlement: async () => ({ status: 'unchanged' }),
+  });
+
+  await assert.rejects(
+    () => genHandler({ auth: { uid: 'u4' }, data: { familyId: 'fam-del' } }),
+    (err) => err.code === 'failed-precondition'
+  );
+  await assert.rejects(
+    () => redeemHandler({ auth: { uid: 'joiner' }, data: { code: 'CONC123456' } }),
+    (err) => err.code === 'failed-precondition'
+  );
 });

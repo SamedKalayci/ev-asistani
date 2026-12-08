@@ -5,7 +5,9 @@ const path = require('node:path');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  parseAllowedUidSet,
   resolveEntitlementEnvironment,
+  recomputeFamilyEntitlement,
   createSubscriptionStateTriggerHandler,
   createFamilyMembershipTriggerHandler,
   createSyncSubscriptionEntitlementHandler,
@@ -585,4 +587,246 @@ test('backfill does not block immediate post-purchase sync, stale inactive state
   });
   assert.equal(staleHealRes.isAdFree, true);
   assert.equal(apiCalls, 3);
+});
+
+test('authorized sandbox testing activates Family PRO on purchase, renewal, creation, join and revokes on expiry/leave while isolating ordinary users and preserving schema', async () => {
+  const db = createInMemoryFirestore();
+  let currentNow = NOW;
+  const renewalMs = Date.parse('2099-06-01T00:00:00Z');
+  let sandboxExpiresIso = '2099-01-01T00:00:00Z';
+
+  const getEntitlementEnvironment = () =>
+    resolveEntitlementEnvironment({ configuredEnvironment: 'SANDBOX', projectId: 'ev-asistani-1' });
+  assert.equal(getEntitlementEnvironment(), 'PRODUCTION');
+
+  const allowedSet = parseAllowedUidSet(' testerA , testerExtra ');
+  const onSub = createSubscriptionStateTriggerHandler({
+    db,
+    nowFn: () => currentNow,
+    getEntitlementEnvironment,
+    getSandboxAllowedUids: () => allowedSet,
+  });
+  const onFam = createFamilyMembershipTriggerHandler({
+    db,
+    nowFn: () => currentNow,
+    getApiKey: () => 'rc-api-key',
+    getEntitlementEnvironment,
+    getSandboxAllowedUids: () => allowedSet,
+    fetchImpl: async (url) => {
+      if (url.includes('testerA')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            subscriber: {
+              entitlements: {
+                premium: {
+                  expires_date: sandboxExpiresIso,
+                  product_identifier: 'ev_pro_yearly',
+                },
+              },
+              subscriptions: {
+                ev_pro_yearly: { is_sandbox: true, store: 'app_store' },
+              },
+            },
+          }),
+        };
+      }
+      return { ok: true, status: 404, json: async () => ({ subscriber: { entitlements: {}, subscriptions: {} } }) };
+    },
+  });
+
+  // 1. Ordinary (non-authorized) user with active sandbox subscription MUST NOT activate Family PRO
+  db.store.set('families/fam-ordinary', { memberUids: ['ordinaryA', 'ordinaryB'], isAdFree: false });
+  db.store.set('subscriptionStates/sandbox_ordinaryA', {
+    uid: 'ordinaryA',
+    environment: 'SANDBOX',
+    isActive: true,
+    expiresAtMs: FUTURE,
+    verifiedAtMs: currentNow,
+  });
+  const ordSubRes = await onSub({ params: { docId: 'sandbox_ordinaryA' } });
+  assert.equal(ordSubRes.status, 'ignored_sandbox');
+  const ordRecompute = await recomputeFamilyEntitlement(db, 'fam-ordinary', {
+    nowFn: () => currentNow,
+    sandboxAllowedUids: allowedSet,
+  });
+  assert.equal(ordRecompute.isAdFree, false);
+  assert.equal(db.store.get('familyEntitlements/fam-ordinary').verifiedAdFree, false);
+
+  // 2. Authorized tester creates a family -> RC backfill captures sandbox subscription and activates Family PRO
+  db.store.set('families/fam-auth', { memberUids: ['testerA'], isAdFree: false });
+  const createRes = await onFam({
+    params: { familyId: 'fam-auth' },
+    data: { before: { exists: false }, after: { exists: true, data: () => ({ memberUids: ['testerA'] }) } },
+  });
+  assert.equal(createRes.isAdFree, true);
+  assert.deepEqual(createRes.activeSubscriberUids, ['testerA']);
+
+  let ent = db.store.get('familyEntitlements/fam-auth');
+  assert.deepEqual(Object.keys(ent).sort(), [
+    'activeSubscriberUids',
+    'environment',
+    'familyId',
+    'isAdFree',
+    'legacyCompatibilityAdFree',
+    'maxExpiresAtMs',
+    'memberCount',
+    'updatedAtMs',
+    'verifiedAdFree',
+  ]);
+  assert.equal(ent.environment, 'PRODUCTION');
+  assert.equal(ent.isAdFree, true);
+  assert.equal(ent.verifiedAdFree, true);
+  assert.equal(ent.memberCount, 1);
+
+  // 3. Free guest joins via redeem (process.env.SANDBOX_TEST_UIDS fallback) & membership trigger
+  db.store.set('families/fam-auth', { memberUids: ['guestB', 'testerA'], isAdFree: false });
+  const prevEnvUids = process.env.SANDBOX_TEST_UIDS;
+  process.env.SANDBOX_TEST_UIDS = 'testerA';
+  try {
+    const directJoinRecompute = await recomputeFamilyEntitlement(db, 'fam-auth', {
+      nowFn: () => currentNow,
+    });
+    assert.equal(directJoinRecompute.isAdFree, true);
+    assert.deepEqual(directJoinRecompute.activeSubscriberUids, ['testerA']);
+  } finally {
+    if (prevEnvUids === undefined) delete process.env.SANDBOX_TEST_UIDS;
+    else process.env.SANDBOX_TEST_UIDS = prevEnvUids;
+  }
+
+  ent = db.store.get('familyEntitlements/fam-auth');
+  assert.equal(ent.memberCount, 2);
+  assert.equal(ent.isAdFree, true);
+
+  // 4. Sandbox purchase / renewal updates maxExpiresAtMs via onSubscriptionStateWritten
+  db.store.set('subscriptionStates/sandbox_testerA', {
+    uid: 'testerA',
+    environment: 'SANDBOX',
+    isActive: true,
+    expiresAtMs: renewalMs,
+    verifiedAtMs: currentNow + 1000,
+  });
+  const renewRes = await onSub({
+    params: { docId: 'sandbox_testerA' },
+    data: {
+      before: { exists: true, data: () => ({ environment: 'SANDBOX', isActive: true, expiresAtMs: FUTURE }) },
+      after: { exists: true, data: () => ({ environment: 'SANDBOX', isActive: true, expiresAtMs: renewalMs }) },
+    },
+  });
+  assert.equal(renewRes.status, 'processed');
+  assert.equal(db.store.get('familyEntitlements/fam-auth').maxExpiresAtMs, renewalMs);
+
+  // 5. Sandbox expiration revokes Family PRO automatically
+  db.store.set('subscriptionStates/sandbox_testerA', {
+    uid: 'testerA',
+    environment: 'SANDBOX',
+    isActive: false,
+    expiresAtMs: PAST,
+    verifiedAtMs: currentNow + 2000,
+  });
+  await onSub({
+    params: { docId: 'sandbox_testerA' },
+    data: {
+      before: { exists: true, data: () => ({ environment: 'SANDBOX', isActive: true, expiresAtMs: renewalMs }) },
+      after: { exists: true, data: () => ({ environment: 'SANDBOX', isActive: false, expiresAtMs: PAST }) },
+    },
+  });
+  ent = db.store.get('familyEntitlements/fam-auth');
+  assert.equal(ent.isAdFree, false);
+  assert.equal(ent.verifiedAdFree, false);
+  assert.deepEqual(ent.activeSubscriberUids, []);
+
+  // 6. Re-activate testerA, then testerA leaves -> Family PRO revoked for guestB
+  db.store.set('subscriptionStates/sandbox_testerA', {
+    uid: 'testerA',
+    environment: 'SANDBOX',
+    isActive: true,
+    expiresAtMs: FUTURE,
+    verifiedAtMs: currentNow + 3000,
+  });
+  await onSub({ params: { docId: 'sandbox_testerA' } });
+  assert.equal(db.store.get('familyEntitlements/fam-auth').isAdFree, true);
+
+  db.store.set('families/fam-auth', { memberUids: ['guestB'], isAdFree: false });
+  const leaveRes = await onFam({
+    params: { familyId: 'fam-auth' },
+    data: {
+      before: { exists: true, data: () => ({ memberUids: ['guestB', 'testerA'] }) },
+      after: { exists: true, data: () => ({ memberUids: ['guestB'] }) },
+    },
+  });
+  assert.equal(leaveRes.isAdFree, false);
+  assert.deepEqual(leaveRes.activeSubscriberUids, []);
+});
+
+test('mixed production and authorized sandbox members keep Family PRO active while any eligible member remains active', async () => {
+  const db = createInMemoryFirestore();
+  const allowedSet = new Set(['testerA']);
+  db.store.set('families/fam-mixed', { memberUids: ['guestB', 'prodUser', 'testerA'] });
+  db.store.set('subscriptionStates/production_prodUser', {
+    uid: 'prodUser',
+    environment: 'PRODUCTION',
+    isActive: true,
+    expiresAtMs: FUTURE,
+  });
+  db.store.set('subscriptionStates/sandbox_testerA', {
+    uid: 'testerA',
+    environment: 'SANDBOX',
+    isActive: true,
+    expiresAtMs: FUTURE,
+  });
+
+  const onSub = createSubscriptionStateTriggerHandler({
+    db,
+    nowFn: () => NOW,
+    getSandboxAllowedUids: () => allowedSet,
+  });
+
+  await onSub({ params: { docId: 'production_prodUser' } });
+  assert.equal(db.store.get('familyEntitlements/fam-mixed').isAdFree, true);
+  assert.deepEqual(db.store.get('familyEntitlements/fam-mixed').activeSubscriberUids, [
+    'prodUser',
+    'testerA',
+  ]);
+
+  // Authorized sandbox expires -> prodUser keeps family PRO active
+  db.store.set('subscriptionStates/sandbox_testerA', {
+    uid: 'testerA',
+    environment: 'SANDBOX',
+    isActive: false,
+    expiresAtMs: PAST,
+  });
+  await onSub({ params: { docId: 'sandbox_testerA' } });
+  assert.equal(db.store.get('familyEntitlements/fam-mixed').isAdFree, true);
+  assert.deepEqual(db.store.get('familyEntitlements/fam-mixed').activeSubscriberUids, ['prodUser']);
+
+  // Restore sandbox, expire prodUser -> testerA keeps family PRO active
+  db.store.set('subscriptionStates/sandbox_testerA', {
+    uid: 'testerA',
+    environment: 'SANDBOX',
+    isActive: true,
+    expiresAtMs: FUTURE,
+  });
+  await onSub({ params: { docId: 'sandbox_testerA' } });
+  db.store.set('subscriptionStates/production_prodUser', {
+    uid: 'prodUser',
+    environment: 'PRODUCTION',
+    isActive: false,
+    expiresAtMs: PAST,
+  });
+  await onSub({ params: { docId: 'production_prodUser' } });
+  assert.equal(db.store.get('familyEntitlements/fam-mixed').isAdFree, true);
+  assert.deepEqual(db.store.get('familyEntitlements/fam-mixed').activeSubscriberUids, ['testerA']);
+
+  // Both expired -> family returns to free
+  db.store.set('subscriptionStates/sandbox_testerA', {
+    uid: 'testerA',
+    environment: 'SANDBOX',
+    isActive: false,
+    expiresAtMs: PAST,
+  });
+  await onSub({ params: { docId: 'sandbox_testerA' } });
+  assert.equal(db.store.get('familyEntitlements/fam-mixed').isAdFree, false);
+  assert.deepEqual(db.store.get('familyEntitlements/fam-mixed').activeSubscriberUids, []);
 });

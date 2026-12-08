@@ -30,6 +30,33 @@ function prefixForEnvironment(env) {
   return env === 'SANDBOX' ? SANDBOX_PREFIX : PRODUCTION_PREFIX;
 }
 
+function parseAllowedUidSet(raw) {
+  const result = new Set();
+  if (!raw) return result;
+  if (raw instanceof Set || Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item !== 'string') continue;
+      const trimmed = item.trim();
+      if (trimmed) result.add(trimmed);
+    }
+    return result;
+  }
+  if (typeof raw === 'string') {
+    for (const part of raw.split(/[\s,;]+/)) {
+      const trimmed = part.trim();
+      if (trimmed) result.add(trimmed);
+    }
+  }
+  return result;
+}
+
+function resolveSandboxAllowedUids(sandboxAllowedUids) {
+  if (sandboxAllowedUids !== undefined) {
+    return parseAllowedUidSet(sandboxAllowedUids);
+  }
+  return parseAllowedUidSet(process.env.SANDBOX_TEST_UIDS || '');
+}
+
 class FallbackHttpsError extends Error {
   constructor(code, message) {
     super(message);
@@ -196,10 +223,13 @@ async function backfillMissingMemberStates(
     nowFn = () => Date.now(),
     cooldownMs = DEFAULT_SYNC_COOLDOWN_MS,
     entitlementEnvironment = 'PRODUCTION',
+    sandboxAllowedUids = undefined,
   }
 ) {
   if (typeof apiKey !== 'string' || !apiKey.trim()) return;
-  const envPrefix = prefixForEnvironment(entitlementEnvironment);
+  const activeEnv = entitlementEnvironment === 'SANDBOX' ? 'SANDBOX' : 'PRODUCTION';
+  const envPrefix = prefixForEnvironment(activeEnv);
+  const allowedSandboxSet = resolveSandboxAllowedUids(sandboxAllowedUids);
 
   try {
     const familyRef = db.collection('families').doc(familyId);
@@ -214,13 +244,48 @@ async function backfillMissingMemberStates(
       const stateRefs = memberUids.map((uid) =>
         db.collection('subscriptionStates').doc(`${envPrefix}${uid}`)
       );
-      const stateSnaps = await Promise.all(stateRefs.map((ref) => tx.get(ref)));
+      const authorizedSandboxEntries =
+        activeEnv === 'PRODUCTION'
+          ? memberUids.map((uid, idx) =>
+              allowedSandboxSet.has(uid)
+                ? { idx, ref: db.collection('subscriptionStates').doc(`${SANDBOX_PREFIX}${uid}`) }
+                : null
+            ).filter(Boolean)
+          : [];
+
+      const [stateSnaps, sandboxSnaps] = await Promise.all([
+        Promise.all(stateRefs.map((ref) => tx.get(ref))),
+        Promise.all(authorizedSandboxEntries.map((entry) => tx.get(entry.ref))),
+      ]);
+
+      const sandboxDataByIdx = new Map();
+      for (let j = 0; j < authorizedSandboxEntries.length; j++) {
+        const snap = sandboxSnaps[j];
+        sandboxDataByIdx.set(
+          authorizedSandboxEntries[j].idx,
+          snap && snap.exists ? snap.data() : null
+        );
+      }
 
       const pending = [];
       for (let i = 0; i < memberUids.length; i++) {
+        const uid = memberUids[i];
         const stateData = stateSnaps[i] && stateSnaps[i].exists ? stateSnaps[i].data() : null;
-        if (needsRevenueCatRefresh(stateData, nowMs, cooldownMs)) {
-          pending.push(memberUids[i]);
+        const isAuthorizedSandbox = activeEnv === 'PRODUCTION' && allowedSandboxSet.has(uid);
+        const sandboxData = isAuthorizedSandbox ? sandboxDataByIdx.get(i) || null : null;
+
+        if (
+          isVerifiedSubscriptionActive(stateData, activeEnv, nowMs) ||
+          (isAuthorizedSandbox && isVerifiedSubscriptionActive(sandboxData, 'SANDBOX', nowMs))
+        ) {
+          continue;
+        }
+
+        const primaryNeedsRefresh = needsRevenueCatRefresh(stateData, nowMs, cooldownMs);
+        const sandboxOnCooldown =
+          isAuthorizedSandbox && isWithinCooldown(sandboxData, nowMs, cooldownMs);
+        if (primaryNeedsRefresh && !sandboxOnCooldown) {
+          pending.push(uid);
         }
       }
       return pending;
@@ -245,7 +310,8 @@ async function backfillMissingMemberStates(
 
 /**
  * Transactionally recomputes `familyEntitlements/{familyId}` from current
- * family membership and verified `subscriptionStates` for the active environment.
+ * family membership and verified `subscriptionStates` for the active environment
+ * (plus administrator-authorized verified sandbox testers in PRODUCTION mode).
  * Never writes back to `families/{familyId}` or `subscriptionStates/{docId}`.
  */
 async function recomputeFamilyEntitlement(
@@ -257,6 +323,7 @@ async function recomputeFamilyEntitlement(
     fetchImpl = fetch,
     cooldownMs = DEFAULT_SYNC_COOLDOWN_MS,
     entitlementEnvironment = 'PRODUCTION',
+    sandboxAllowedUids = undefined,
   } = {}
 ) {
   if (typeof familyId !== 'string' || !familyId.trim()) {
@@ -265,6 +332,7 @@ async function recomputeFamilyEntitlement(
 
   const activeEnv = entitlementEnvironment === 'SANDBOX' ? 'SANDBOX' : 'PRODUCTION';
   const envPrefix = prefixForEnvironment(activeEnv);
+  const allowedSandboxSet = resolveSandboxAllowedUids(sandboxAllowedUids);
   const nowMs = nowFn();
 
   if (typeof apiKey === 'string' && apiKey.trim()) {
@@ -275,6 +343,7 @@ async function recomputeFamilyEntitlement(
       nowFn,
       cooldownMs,
       entitlementEnvironment: activeEnv,
+      sandboxAllowedUids: allowedSandboxSet,
     });
   }
 
@@ -300,7 +369,32 @@ async function recomputeFamilyEntitlement(
     const subRefs = memberUids.map((uid) =>
       db.collection('subscriptionStates').doc(`${envPrefix}${uid}`)
     );
-    const subSnaps = subRefs.length > 0 ? await Promise.all(subRefs.map((ref) => tx.get(ref))) : [];
+    const authorizedSandboxEntries =
+      activeEnv === 'PRODUCTION'
+        ? memberUids
+            .map((uid, idx) =>
+              allowedSandboxSet.has(uid)
+                ? { idx, ref: db.collection('subscriptionStates').doc(`${SANDBOX_PREFIX}${uid}`) }
+                : null
+            )
+            .filter(Boolean)
+        : [];
+
+    const [subSnaps, sandboxSnaps] = await Promise.all([
+      subRefs.length > 0 ? Promise.all(subRefs.map((ref) => tx.get(ref))) : Promise.resolve([]),
+      authorizedSandboxEntries.length > 0
+        ? Promise.all(authorizedSandboxEntries.map((entry) => tx.get(entry.ref)))
+        : Promise.resolve([]),
+    ]);
+
+    const sandboxDataByIdx = new Map();
+    for (let j = 0; j < authorizedSandboxEntries.length; j++) {
+      const snap = sandboxSnaps[j];
+      sandboxDataByIdx.set(
+        authorizedSandboxEntries[j].idx,
+        snap && snap.exists ? snap.data() : null
+      );
+    }
 
     const activeSubscriberUids = [];
     let hasLifetime = false;
@@ -310,15 +404,30 @@ async function recomputeFamilyEntitlement(
       const uid = memberUids[i];
       const subSnap = subSnaps[i];
       const subData = subSnap && subSnap.exists ? subSnap.data() : null;
-      if (!isVerifiedSubscriptionActive(subData, activeEnv, nowMs)) continue;
+      const eligibleSubs = [];
+
+      if (isVerifiedSubscriptionActive(subData, activeEnv, nowMs)) {
+        eligibleSubs.push(subData);
+      }
+
+      if (activeEnv === 'PRODUCTION' && allowedSandboxSet.has(uid)) {
+        const sandboxData = sandboxDataByIdx.get(i) || null;
+        if (isVerifiedSubscriptionActive(sandboxData, 'SANDBOX', nowMs)) {
+          eligibleSubs.push(sandboxData);
+        }
+      }
+
+      if (eligibleSubs.length === 0) continue;
 
       activeSubscriberUids.push(uid);
-      if (subData.expiresAtMs === null || subData.expiresAtMs === undefined) {
-        hasLifetime = true;
-      } else if (!hasLifetime) {
-        const exp = Number(subData.expiresAtMs);
-        if (maxExpiresAtMs === null || exp > maxExpiresAtMs) {
-          maxExpiresAtMs = exp;
+      for (const activeSub of eligibleSubs) {
+        if (activeSub.expiresAtMs === null || activeSub.expiresAtMs === undefined) {
+          hasLifetime = true;
+        } else if (!hasLifetime) {
+          const exp = Number(activeSub.expiresAtMs);
+          if (maxExpiresAtMs === null || exp > maxExpiresAtMs) {
+            maxExpiresAtMs = exp;
+          }
         }
       }
     }
@@ -378,10 +487,12 @@ async function syncUserSubscriptionFromRevenueCat(
     nowFn = () => Date.now(),
     cooldownMs = DEFAULT_SYNC_COOLDOWN_MS,
     entitlementEnvironment = 'PRODUCTION',
+    sandboxAllowedUids = undefined,
   }
 ) {
   const activeEnv = entitlementEnvironment === 'SANDBOX' ? 'SANDBOX' : 'PRODUCTION';
   const envPrefix = prefixForEnvironment(activeEnv);
+  const allowedSandboxSet = resolveSandboxAllowedUids(sandboxAllowedUids);
   const nowMs = nowFn();
   const targetRef = db.collection('subscriptionStates').doc(`${envPrefix}${uid}`);
   const prodRef = db.collection('subscriptionStates').doc(`${PRODUCTION_PREFIX}${uid}`);
@@ -412,6 +523,7 @@ async function syncUserSubscriptionFromRevenueCat(
       const outcome = await recomputeFamilyEntitlement(db, familyDoc.id, {
         nowFn: () => nowMs,
         entitlementEnvironment: activeEnv,
+        sandboxAllowedUids: allowedSandboxSet,
       });
       updatedFamilies.push({ familyId: familyDoc.id, ...outcome });
     }
@@ -437,6 +549,7 @@ async function syncUserSubscriptionFromRevenueCat(
     const outcome = await recomputeFamilyEntitlement(db, familyDoc.id, {
       nowFn: () => nowMs,
       entitlementEnvironment: activeEnv,
+      sandboxAllowedUids: allowedSandboxSet,
     });
     updatedFamilies.push({ familyId: familyDoc.id, ...outcome });
   }
@@ -455,22 +568,44 @@ function createSubscriptionStateTriggerHandler({
   db,
   nowFn = () => Date.now(),
   getEntitlementEnvironment = () => 'PRODUCTION',
+  getSandboxAllowedUids = null,
 }) {
   return async (event) => {
     const rawEnv =
       typeof getEntitlementEnvironment === 'function' ? getEntitlementEnvironment() : 'PRODUCTION';
     const activeEnv = rawEnv === 'SANDBOX' ? 'SANDBOX' : 'PRODUCTION';
     const envPrefix = prefixForEnvironment(activeEnv);
+    const allowedSandboxSet =
+      typeof getSandboxAllowedUids === 'function'
+        ? parseAllowedUidSet(getSandboxAllowedUids())
+        : resolveSandboxAllowedUids(undefined);
 
     const docId = event && event.params && event.params.docId;
-    if (typeof docId !== 'string' || !docId.startsWith(envPrefix)) {
+    if (typeof docId !== 'string' || !docId) {
       return {
         status: activeEnv === 'SANDBOX' ? 'ignored_production' : 'ignored_sandbox',
         updatedFamilies: [],
       };
     }
 
-    const uid = docId.slice(envPrefix.length);
+    let uid = '';
+    if (activeEnv === 'SANDBOX') {
+      if (!docId.startsWith(envPrefix)) {
+        return { status: 'ignored_production', updatedFamilies: [] };
+      }
+      uid = docId.slice(envPrefix.length);
+    } else if (docId.startsWith(PRODUCTION_PREFIX)) {
+      uid = docId.slice(PRODUCTION_PREFIX.length);
+    } else if (docId.startsWith(SANDBOX_PREFIX)) {
+      const candidateUid = docId.slice(SANDBOX_PREFIX.length);
+      if (!candidateUid || !allowedSandboxSet.has(candidateUid)) {
+        return { status: 'ignored_sandbox', updatedFamilies: [] };
+      }
+      uid = candidateUid;
+    } else {
+      return { status: 'ignored_sandbox', updatedFamilies: [] };
+    }
+
     if (!uid) {
       return { status: 'ignored_invalid', updatedFamilies: [] };
     }
@@ -499,6 +634,7 @@ function createSubscriptionStateTriggerHandler({
       const outcome = await recomputeFamilyEntitlement(db, familyDoc.id, {
         nowFn,
         entitlementEnvironment: activeEnv,
+        sandboxAllowedUids: allowedSandboxSet,
       });
       results.push({ familyId: familyDoc.id, ...outcome });
     }
@@ -513,11 +649,16 @@ function createFamilyMembershipTriggerHandler({
   fetchImpl = fetch,
   cooldownMs = DEFAULT_SYNC_COOLDOWN_MS,
   getEntitlementEnvironment = () => 'PRODUCTION',
+  getSandboxAllowedUids = null,
 }) {
   return async (event) => {
     const rawEnv =
       typeof getEntitlementEnvironment === 'function' ? getEntitlementEnvironment() : 'PRODUCTION';
     const activeEnv = rawEnv === 'SANDBOX' ? 'SANDBOX' : 'PRODUCTION';
+    const allowedSandboxSet =
+      typeof getSandboxAllowedUids === 'function'
+        ? parseAllowedUidSet(getSandboxAllowedUids())
+        : resolveSandboxAllowedUids(undefined);
 
     const familyId = event && event.params && event.params.familyId;
     const beforeSnap = event && event.data && event.data.before;
@@ -551,6 +692,7 @@ function createFamilyMembershipTriggerHandler({
       fetchImpl,
       cooldownMs,
       entitlementEnvironment: activeEnv,
+      sandboxAllowedUids: allowedSandboxSet,
     });
   };
 }
@@ -562,6 +704,7 @@ function createSyncSubscriptionEntitlementHandler({
   nowFn = () => Date.now(),
   cooldownMs = DEFAULT_SYNC_COOLDOWN_MS,
   getEntitlementEnvironment = () => 'PRODUCTION',
+  getSandboxAllowedUids = null,
   HttpsErrorImpl = getHttpsErrorClass(),
 }) {
   return async (request) => {
@@ -579,6 +722,10 @@ function createSyncSubscriptionEntitlementHandler({
     const rawEnv =
       typeof getEntitlementEnvironment === 'function' ? getEntitlementEnvironment() : 'PRODUCTION';
     const activeEnv = rawEnv === 'SANDBOX' ? 'SANDBOX' : 'PRODUCTION';
+    const allowedSandboxSet =
+      typeof getSandboxAllowedUids === 'function'
+        ? parseAllowedUidSet(getSandboxAllowedUids())
+        : resolveSandboxAllowedUids(undefined);
 
     try {
       return await syncUserSubscriptionFromRevenueCat(db, uid, {
@@ -587,6 +734,7 @@ function createSyncSubscriptionEntitlementHandler({
         nowFn,
         cooldownMs,
         entitlementEnvironment: activeEnv,
+        sandboxAllowedUids: allowedSandboxSet,
       });
     } catch (err) {
       if (err instanceof HttpsErrorImpl || (err && err.code && err.constructor === HttpsErrorImpl)) {
@@ -600,6 +748,7 @@ function createSyncSubscriptionEntitlementHandler({
 module.exports = {
   DEFAULT_SYNC_COOLDOWN_MS,
   PRODUCTION_PROJECT_IDS,
+  parseAllowedUidSet,
   resolveEntitlementEnvironment,
   recomputeFamilyEntitlement,
   syncUserSubscriptionFromRevenueCat,

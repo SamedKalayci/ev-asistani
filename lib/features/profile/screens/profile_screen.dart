@@ -46,6 +46,7 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  bool _isAccountActionInProgress = false;
 
   // ── Ev Adını Düzenle Diyaloğu ──────────────────────────────────────────
 
@@ -193,9 +194,89 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return cleanRole;
   }
 
+  // ── Çıkış Yap / Misafir Çıkışı ───────────────────────────────────────────
+
+  Future<void> _handleSignOut() async {
+    if (_isAccountActionInProgress) return;
+    final l10n = AppLocalizations.of(context)!;
+    final user = ref.read(firebaseAuthProvider).currentUser;
+    if (user == null) return;
+
+    final isAnonymous = user.isAnonymous;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          isAnonymous ? l10n.signOutAnonymousTitle : l10n.signOut,
+        ),
+        content: Text(
+          isAnonymous ? l10n.signOutAnonymousDesc : l10n.signOutConfirmDesc,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          if (isAnonymous)
+            TextButton(
+              onPressed: () {
+                Navigator.of(ctx).pop(false);
+                LinkAccountBottomSheet.show(context);
+              },
+              child: Text(l10n.linkAccountBtn),
+            ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.error,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.signOut),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final activeUser = ref.read(firebaseAuthProvider).currentUser;
+    if (activeUser == null) return;
+
+    final authRepo = ref.read(authRepositoryProvider);
+    final currentFamily = ref.read(currentFamilyProvider).valueOrNull;
+
+    setState(() => _isAccountActionInProgress = true);
+    try {
+      if (activeUser.isAnonymous) {
+        await authRepo.deleteAccount(
+          uid: activeUser.uid,
+          currentFamily: currentFamily,
+        );
+      } else {
+        await authRepo.signOut();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.accountDeleteFailed(e.toString()),
+              style: const TextStyle(color: Colors.white),
+            ),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isAccountActionInProgress = false);
+      }
+    }
+  }
+
   // ── Hesabımı Sil ──────────────────────────────────────────────────────────
 
   Future<void> _deleteAccount() async {
+    if (_isAccountActionInProgress) return;
     final l10n = AppLocalizations.of(context)!;
     final user = ref.read(firebaseAuthProvider).currentUser;
     if (user == null) return;
@@ -256,13 +337,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     passwordController.dispose();
 
     if (confirmed == true && mounted) {
+      final authRepo = ref.read(authRepositoryProvider);
+      final currentFamily = ref.read(currentFamilyProvider).valueOrNull;
+      setState(() => _isAccountActionInProgress = true);
       try {
-        final currentFamily = ref.read(currentFamilyProvider).valueOrNull;
-        await ref.read(authRepositoryProvider).deleteAccount(
-              uid: user.uid,
-              currentFamily: currentFamily,
-              password: needsPassword ? password : null,
-            );
+        await authRepo.deleteAccount(
+          uid: user.uid,
+          currentFamily: currentFamily,
+          password: needsPassword ? password : null,
+        );
       } catch (e) {
         final errStr = e.toString();
         if (errStr.contains('reauth-cancelled')) {
@@ -287,6 +370,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             );
           }
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _isAccountActionInProgress = false);
         }
       }
     }
@@ -907,51 +994,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 title: l10n.signOut,
                 subtitle: l10n.signOutSubtitle,
                 iconColor: AppColors.error,
-                onTap: () async {
-                  final isAnonymous =
-                      ref.read(firebaseAuthProvider).currentUser?.isAnonymous ==
-                          true;
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: Text(
-                        isAnonymous
-                            ? l10n.signOutAnonymousTitle
-                            : l10n.signOut,
-                      ),
-                      content: Text(
-                        isAnonymous
-                            ? l10n.signOutAnonymousDesc
-                            : l10n.signOutConfirmDesc,
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(ctx).pop(false),
-                          child: Text(l10n.cancel),
-                        ),
-                        if (isAnonymous)
-                          TextButton(
-                            onPressed: () {
-                              Navigator.of(ctx).pop(false);
-                              LinkAccountBottomSheet.show(context);
-                            },
-                            child: Text(l10n.linkAccountBtn),
-                          ),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.error,
-                          ),
-                          onPressed: () => Navigator.of(ctx).pop(true),
-                          child: Text(l10n.signOut),
-                        ),
-                      ],
-                    ),
-                  );
-
-                  if (confirmed == true && mounted) {
-                    await ref.read(authRepositoryProvider).signOut();
-                  }
-                },
+                onTap: _isAccountActionInProgress ? null : _handleSignOut,
               ),
               const SizedBox(height: 16),
               ProfileSettingTile(
@@ -960,7 +1003,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 subtitle: l10n.deleteAccountSubtitle,
                 iconColor: AppColors.error,
                 iconBackgroundColor: AppColors.error.withValues(alpha: 0.1),
-                onTap: _deleteAccount,
+                onTap: _isAccountActionInProgress ? null : _deleteAccount,
               ),
 
               const SizedBox(height: AppSpacing.xxl),

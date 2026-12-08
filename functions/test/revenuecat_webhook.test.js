@@ -281,3 +281,117 @@ test('evaluates grace_period_expires_date and non_subscriptions sandbox isolatio
   assert.equal(evaluateSubscriberState(lifetimeSandboxPayload, 'PRODUCTION', nowMs).isActive, false);
   assert.equal(evaluateSubscriberState(lifetimeSandboxPayload, 'SANDBOX', nowMs).isActive, true);
 });
+
+test('ignores TEST events, blocks webhook recreation for deleted/deleting users, and allows TRANSFER to recreated email account', async () => {
+  const db = createInMemoryFirestore();
+  let fetchCalls = 0;
+
+  const handler = createRevenueCatWebhookHandler({
+    db,
+    getWebhookSecret: () => 'top-secret',
+    getApiKey: () => 'rc-key',
+    nowFn: () => Date.parse('2026-12-08T00:00:00Z'),
+    fetchImpl: async (url) => {
+      fetchCalls++;
+      if (url.includes('newUid')) {
+        return { ok: true, status: 200, json: async () => makeRcPayload({ active: true, sandbox: false }) };
+      }
+      return { ok: true, status: 200, json: async () => makeRcPayload({ active: false, sandbox: false }) };
+    },
+  });
+
+  // 1. TEST event is ignored without calling RC API or writing subscriptionStates
+  let res = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      headers: { authorization: 'Bearer top-secret' },
+      body: {
+        event: {
+          id: 'evt-test-1',
+          type: 'TEST',
+          environment: 'SANDBOX',
+          event_timestamp_ms: 1000,
+          app_user_id: '0c11afe1-uuid',
+        },
+      },
+    },
+    res
+  );
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.status, 'ignored_test');
+  assert.equal(fetchCalls, 0);
+  assert.equal(db.store.get('subscriptionStates/sandbox_0c11afe1-uuid'), undefined);
+  assert.equal(db.store.get('revenueCatWebhookEvents/evt-test-1'), undefined);
+
+  // 2. Post-deletion and concurrent in_progress users MUST NOT get subscriptionStates recreated
+  db.store.set('accountDeletionJobs/deletedUid', { uid: 'deletedUid', status: 'completed' });
+  db.store.set('accountDeletionJobs/deletingUid', { uid: 'deletingUid', status: 'in_progress' });
+
+  res = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      headers: { authorization: 'Bearer top-secret' },
+      body: {
+        event: {
+          id: 'evt-post-del-1',
+          type: 'RENEWAL',
+          environment: 'PRODUCTION',
+          event_timestamp_ms: 2000,
+          app_user_id: 'deletedUid',
+        },
+      },
+    },
+    res
+  );
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.skippedDeletedUids, ['deletedUid']);
+  assert.equal(db.store.get('subscriptionStates/production_deletedUid'), undefined);
+
+  res = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      headers: { authorization: 'Bearer top-secret' },
+      body: {
+        event: {
+          id: 'evt-concurrent-del-1',
+          type: 'INITIAL_PURCHASE',
+          environment: 'PRODUCTION',
+          event_timestamp_ms: 2500,
+          app_user_id: 'deletingUid',
+        },
+      },
+    },
+    res
+  );
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.skippedDeletedUids, ['deletingUid']);
+  assert.equal(db.store.get('subscriptionStates/production_deletingUid'), undefined);
+
+  // 3. TRANSFER after deleting account and recreating with same email (newUid) preserves newUid and skips deletedUid
+  res = makeRes();
+  await handler(
+    {
+      method: 'POST',
+      headers: { authorization: 'Bearer top-secret' },
+      body: {
+        event: {
+          id: 'evt-transfer-recreate',
+          type: 'TRANSFER',
+          environment: 'PRODUCTION',
+          event_timestamp_ms: 3000,
+          transferred_from: ['deletedUid'],
+          transferred_to: ['newUid'],
+        },
+      },
+    },
+    res
+  );
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.skippedDeletedUids, ['deletedUid']);
+  assert.deepEqual(res.body.updatedUids, ['newUid']);
+  assert.equal(db.store.get('subscriptionStates/production_deletedUid'), undefined);
+  assert.equal(db.store.get('subscriptionStates/production_newUid').isActive, true);
+});
